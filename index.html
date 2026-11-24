@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Prop Agent Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "talkinghead": "https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.8.2/modules/talkinghead.mjs"
+} }
+</script>
+<style>
+/* Layout: a phone-sized app on the left, a facilitator panel on the right (stacks below on phones). */
+:root {
+  --page: #E9ECF0;
+  --surface: #FFFFFF;
+  --surface-2: #F3F4F7;
+  --ink: #16181D;
+  --muted: #545A65;
+  --line: #DADDE3;
+  --accent: #1F5FBF;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E6EEFA;
+  --accent-strong: #174A96;
+  --ok: #17603C;
+  --ok-soft: #DCF0E4;
+  --warn: #874706;
+  --warn-soft: #FBE8D0;
+  --danger: #A8231C;
+  --danger-soft: #FCECEB;
+  --font: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #0E1013; --surface: #171A1F; --surface-2: #20242B; --ink: #ECEEF2; --muted: #A4AAB5; --line: #2E333B;
+    --accent: #79A6F2; --accent-ink: #0A1324; --accent-soft: #1B2840; --accent-strong: #A9C6F7;
+    --ok: #86D6A8; --ok-soft: #16301F; --warn: #F3B970; --warn-soft: #3A2712; --danger: #F2938B; --danger-soft: #3A1614;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #0E1013; --surface: #171A1F; --surface-2: #20242B; --ink: #ECEEF2; --muted: #A4AAB5; --line: #2E333B;
+  --accent: #79A6F2; --accent-ink: #0A1324; --accent-soft: #1B2840; --accent-strong: #A9C6F7;
+  --ok: #86D6A8; --ok-soft: #16301F; --warn: #F3B970; --warn-soft: #3A2712; --danger: #F2938B; --danger-soft: #3A1614;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--page); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 24px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+.top h1 { margin: 0; font-size: 24px; font-weight: 700; text-wrap: balance; }
+.top p { margin: 4px 0 0; color: var(--muted); max-width: 62ch; }
+.stage { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Phone */
+.phone { flex: 0 1 400px; width: 100%; max-width: 400px; height: min(820px, calc(100dvh - 48px)); min-height: 600px; background: var(--page); border: 1px solid var(--line); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(20, 30, 50, 0.12); }
+.ph-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.avatar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 20px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+.ph-title { display: flex; flex-direction: column; min-width: 0; }
+.ph-title .t { font-weight: 700; font-size: 17px; }
+.ph-title .s { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn { width: 44px; height: 44px; flex-shrink: 0; border: none; background: transparent; border-radius: 22px; display: grid; place-items: center; color: var(--ink); }
+.icon-btn.round { border: 1px solid var(--line); background: var(--surface); }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scroll, .chat { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+/* Chat */
+.stamp { align-self: center; font-size: 12px; color: var(--muted); background: var(--surface-2); border-radius: 10px; padding: 3px 10px; }
+.bubble { max-width: 82%; border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.bubble p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
+.bubble.agent { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.thumbs img { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; display: block; }
+.note { align-self: center; max-width: 90%; font-size: 13px; color: var(--warn); background: var(--warn-soft); border-radius: 10px; padding: 6px 12px; text-align: center; }
+.urgent { background: var(--danger-soft); color: var(--danger); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.num { font-family: var(--mono); user-select: all; }
+.typing { flex-direction: row; align-items: center; gap: 10px; color: var(--muted); }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--muted); animation: blink 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: 0.2s; } .dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; opacity: 0.6; } }
+.link-btn { border: none; background: none; color: var(--accent); font-weight: 600; padding: 8px 4px; min-height: 44px; }
+.tray { background: var(--surface); border-top: 1px solid var(--line); padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.tray-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tray-item { position: relative; }
+.tray-item img { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; display: block; }
+.tray-item button { position: absolute; top: -10px; right: -10px; width: 28px; height: 28px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; font-size: 14px; line-height: 1; }
+.tray-note { font-size: 12px; color: var(--muted); }
+.composer { display: flex; align-items: center; gap: 8px; padding: 10px 12px 14px; background: var(--surface); border-top: 1px solid var(--line); }
+.composer input[type="text"] { flex: 1; min-width: 0; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface-2); padding: 0 16px; }
+
+/* Buttons */
+.btn { min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+.btn.danger.primary { background: var(--danger); color: var(--surface); }
+.btn.plain { border-color: var(--line); color: var(--ink); }
+.btn.sm { align-self: flex-start; }
+.btn.wide { width: 100%; }
+.btn:disabled { background: var(--surface-2); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 14px; background: var(--page); }
+.footer { background: var(--surface); border-top: 1px solid var(--line); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.footer .row { display: flex; gap: 8px; }
+.footer .row > * { flex: 1; }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; font-size: 19px; line-height: 1.25; text-wrap: balance; }
+.card p { margin: 0; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pill { font-size: 13px; font-weight: 600; border-radius: 10px; padding: 3px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pill.ok { color: var(--ok); background: var(--ok-soft); }
+.pill.warn { color: var(--warn); background: var(--warn-soft); }
+.evidence { display: flex; gap: 10px; align-items: center; background: var(--surface-2); border-radius: 10px; padding: 8px; font-size: 13px; color: var(--muted); }
+.evidence img, .evidence .ph { width: 52px; height: 52px; flex-shrink: 0; border-radius: 6px; object-fit: cover; background: var(--line); display: grid; place-items: center; }
+.evidence span { min-width: 0; }
+.pays { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.pays strong { color: var(--accent-strong); }
+.pays small { color: var(--muted); font-size: 12px; }
+.alts { margin: 0; padding-left: 20px; }
+.rating { display: flex; gap: 6px; }
+.rating button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rating button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.rating-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.emergency { border: 2px solid var(--danger); }
+.emergency h3 { color: var(--danger); font-size: 16px; }
+
+/* Availability */
+.section-title { font-size: 15px; font-weight: 700; }
+.slot { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 500; text-align: left; }
+.slot[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.cal .dow { font-size: 12px; font-weight: 600; color: var(--muted); }
+.cal .day { height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cal .off { color: var(--muted); opacity: 0.6; }
+.cal button.day { border: 1px solid var(--accent); background: var(--surface); color: var(--accent-strong); font-weight: 700; }
+.cal button.day[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.times { display: flex; flex-wrap: wrap; gap: 8px; }
+.times button { min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.times button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+textarea.field, input.field { width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 12px; }
+input.field { height: 44px; padding: 0 12px; }
+.contact-row { display: flex; align-items: center; gap: 10px; }
+.contact-row input[type="radio"] { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
+.contact-row label { width: 54px; flex-shrink: 0; }
+.contact-row .field { flex: 1; min-width: 0; }
+
+/* Status */
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: flex; gap: 12px; }
+.rail { width: 24px; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+.dot { width: 24px; height: 24px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); display: grid; place-items: center; flex-shrink: 0; }
+.step.done .dot { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.step.current .dot { border: 3px solid var(--accent); }
+.line { width: 2px; flex: 1; min-height: 14px; background: var(--line); }
+.step .txt { padding-bottom: 14px; min-width: 0; }
+.step .txt b { display: block; }
+.step .txt span { font-size: 13px; color: var(--muted); }
+.step.current .txt b { color: var(--accent-strong); }
+
+/* Facilitator panel */
+.panel { flex: 1 1 300px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.panel h2 { margin: 0; font-size: 17px; }
+.panel h3 { margin: 0; font-size: 15px; }
+.panel p { margin: 0; color: var(--muted); font-size: 14px; }
+.ai-status { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.ai-dot { width: 10px; height: 10px; border-radius: 5px; margin-top: 6px; flex-shrink: 0; background: var(--muted); }
+.ai-status.live .ai-dot { background: var(--ok); }
+.ai-status.scripted .ai-dot { background: var(--warn); }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.seg button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-weight: 600; font-size: 14px; text-align: left; padding: 0 12px; }
+.seg button[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.panel .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.log { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.log li { display: grid; grid-template-columns: 48px 1fr; gap: 8px; }
+.log time { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.log .ev { min-width: 0; overflow-wrap: anywhere; }
+.log .ev b { font-weight: 600; }
+.empty { color: var(--muted); font-size: 13px; }
+.copy-fallback { width: 100%; height: 120px; font-family: var(--mono); font-size: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); padding: 8px; }
+
+/* Start screen and avatar versions */
+.start { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 16px; display: flex; flex-direction: column; gap: 14px; }
+.start h2 { margin: 0; font-size: 24px; line-height: 1.2; text-wrap: balance; }
+.start > p { margin: 0 0 6px; color: var(--muted); }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); text-align: left; min-height: 80px; }
+.option:hover { border-color: var(--accent); }
+.option .face { width: 52px; height: 52px; border-radius: 26px; background: var(--accent-soft); display: grid; place-items: center; font-size: 28px; flex-shrink: 0; }
+.option .face.textonly { border-radius: 12px; font-size: 15px; font-weight: 700; color: var(--accent-strong); }
+.option .opt-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.option .opt-txt small { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.option .opt-txt b { font-size: 16px; }
+.option .opt-txt span { font-size: 13px; color: var(--muted); }
+.option .chev { color: var(--muted); flex-shrink: 0; }
+.avatar.emoji { background: var(--accent-soft); font-size: 22px; }
+.agent-row { display: flex; align-items: flex-end; gap: 8px; align-self: flex-start; max-width: 92%; }
+.agent-row .bubble.agent { max-width: none; min-width: 0; }
+.av-sm { width: 32px; height: 32px; border-radius: 16px; background: var(--accent-soft); display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+.plain-wrap { display: flex; flex-direction: column; gap: 2px; align-self: flex-start; max-width: 92%; }
+.plain-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.bubble.agent.plain { background: transparent; border: none; padding: 0; max-width: none; }
+
+/* Cat voice call */
+.call { background: var(--surface); border-bottom: 1px solid var(--line); padding: 16px 16px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.call-top { align-self: stretch; display: flex; justify-content: space-between; align-items: center; }
+.call-top .eyebrow { font-size: 11px; }
+.pill-btn { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface-2); font-size: 13px; font-weight: 600; }
+.pill-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-strong); background: var(--accent-soft); }
+.cat-big { position: relative; width: 104px; height: 104px; border-radius: 52px; background: var(--accent-soft); display: grid; place-items: center; font-size: 58px; line-height: 1; }
+.cat-big::after { content: ""; position: absolute; inset: -6px; border-radius: 60px; border: 3px solid var(--accent); opacity: 0; }
+.cat-big.speaking::after { animation: ring 1.4s ease-out infinite; }
+.cat-big.speaking { animation: bob 0.5s ease-in-out infinite alternate; }
+@keyframes ring { 0% { transform: scale(0.92); opacity: 0.8; } 100% { transform: scale(1.18); opacity: 0; } }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .cat-big.speaking, .cat-big.speaking::after { animation: none; } .cat-big.speaking::after { opacity: 1; } }
+.call-status { font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+.stage-wrap { position: relative; width: 100%; height: 240px; border-radius: 16px; overflow: hidden; background: var(--surface-2); }
+.stage-wrap #humanStage { position: absolute; inset: 0; }
+.stage-msg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--muted); pointer-events: none; }
+.credits { font-size: 12px; color: var(--muted); }
+.caption { font-size: 16px; line-height: 1.4; max-width: 34ch; min-height: 1.4em; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+@media (max-width: 480px) {
+  .wrap { padding-block: 12px 24px; }
+  .phone { max-width: none; flex-basis: 100%; height: calc(100dvh - 24px); border-radius: 18px; }
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Prop Agent</h1>
+    <p>Clickable prototype of the tenant repair flow (S1–S4). The agent's chat and diagnosis come from a live AI model; the test controls let a facilitator move the repair along and keep a log.</p>
+  </header>
+
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div class="ph-head">
+        <button type="button" class="icon-btn" id="backBtn" aria-label="Back" hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="avatar" id="avatar" aria-hidden="true" hidden></div>
+        <div class="ph-title"><span class="t" id="phTitle">Prop Agent</span><span class="s" id="phSub">AI assistant · not a person</span></div>
+      </div>
+
+      <section class="view" id="v-start" aria-label="Choose a version">
+        <div class="start">
+          <span class="eyebrow">Prop Agent</span>
+          <h2>Something broken in your apartment?</h2>
+          <p>Choose an option to start. Each one helps you the same way.</p>
+          <div class="options" id="options"></div>
+        </div>
+      </section>
+
+      <section class="view" id="v-chat" aria-label="Chat">
+        <div class="call" id="call" hidden>
+          <div class="call-top">
+            <span class="eyebrow" id="callEyebrow">Voice call · AI</span>
+            <button type="button" class="pill-btn" id="soundBtn" aria-pressed="true">Sound on</button>
+          </div>
+          <div class="cat-big" id="catBig" aria-hidden="true">🐱</div>
+          <div class="stage-wrap" id="stageWrap" hidden>
+            <div id="humanStage" role="img" aria-label="Animated 3D person who speaks the assistant's replies"></div>
+            <div class="stage-msg" id="stageMsg">Loading the face…</div>
+          </div>
+          <div class="call-status" id="callStatus" role="status"></div>
+          <p class="caption" id="caption"></p>
+          <button type="button" class="link-btn" id="replayBtn" hidden>Say it again</button>
+        </div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <div class="tray" id="tray" hidden>
+          <div class="tray-thumbs" id="trayThumbs"></div>
+          <div class="tray-note" id="trayNote"></div>
+        </div>
+        <form class="composer" id="composer">
+          <button type="button" class="icon-btn round" id="attachBtn" aria-label="Add photos">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+          <label for="msg" class="sr">Message</label>
+          <input type="text" id="msg" autocomplete="off" placeholder="Describe what's broken…">
+          <button type="submit" class="btn primary" id="sendBtn">Send</button>
+        </form>
+      </section>
+
+      <section class="view" id="v-diag" aria-label="Diagnosis" hidden>
+        <div class="scroll" id="diagBody"></div>
+        <div class="actions" id="diagActions"></div>
+      </section>
+
+      <section class="view" id="v-avail" aria-label="Availability" hidden>
+        <div class="scroll">
+          <div class="section-title">Fastest available slots</div>
+          <div id="fastList" style="display: flex; flex-direction: column; gap: 8px"></div>
+          <div class="card">
+            <div class="row-between"><span class="section-title">Or pick a day</span><span id="calMonth" style="color: var(--muted); font-size: 14px"></span></div>
+            <div class="cal" id="cal"></div>
+            <div id="dayTimes"></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label for="notes" class="section-title">Notes for the handyman</label>
+            <textarea id="notes" class="field" rows="3" placeholder="e.g. pets at home, broken buzzer, which floor"></textarea>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span class="section-title" id="contactLabel">How should we reach you?</span>
+            <div class="contact-row">
+              <input type="radio" id="viaTel" name="contact" value="phone" checked>
+              <label for="viaTel">Phone</label>
+              <input type="tel" id="telInput" class="field" aria-label="Phone number" placeholder="+31 6 …">
+            </div>
+            <div class="contact-row">
+              <input type="radio" id="viaMail" name="contact" value="email">
+              <label for="viaMail">Email</label>
+              <input type="email" id="mailInput" class="field" aria-label="Email address" placeholder="you@example.com">
+            </div>
+          </div>
+        </div>
+        <div class="footer" id="availFooter"></div>
+      </section>
+
+      <section class="view" id="v-status" aria-label="Repair status" hidden>
+        <div class="scroll" id="statusBody"></div>
+        <div class="footer">
+          <div class="row">
+            <button type="button" class="btn" id="toChatBtn">Chat with Prop Agent</button>
+            <button type="button" class="btn primary" id="contactBtn">Contact landlord</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="panel" aria-label="Test controls">
+      <div>
+        <h2>Test controls</h2>
+        <p>For the facilitator. Participants use the phone only.</p>
+      </div>
+      <div class="ai-status" id="aiStatus"><span class="ai-dot"></span><span id="aiText">Connecting to the AI…</span></div>
+      <p id="variantText">Version: not chosen yet</p>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h3>Jump to screen</h3>
+        <div class="seg" id="jump">
+          <button type="button" data-view="start" style="grid-column: 1 / -1">Start · Choose an option</button>
+          <button type="button" data-view="chat">S1 · Chat</button>
+          <button type="button" data-view="diag">S2 · Diagnosis</button>
+          <button type="button" data-view="avail">S3 · Availability</button>
+          <button type="button" data-view="status">S4 · Status</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h3>Wizard-of-Oz</h3>
+        <p id="stageText"></p>
+        <div class="row">
+          <button type="button" class="btn primary" id="advanceBtn">Advance repair status</button>
+          <button type="button" class="btn plain" id="resetBtn">New session</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div class="row-between"><h3>Session log</h3><button type="button" class="btn plain" id="copyBtn">Copy log</button></div>
+        <ol class="log" id="logList"></ol>
+        <textarea class="copy-fallback" id="copyFallback" aria-label="Session log text" readonly hidden></textarea>
+      </div>
+      <p class="credits">Option 4 uses TalkingHead by Mika Suominen (MIT licence) and a 3D model made with MPFB/MakeHuman (CC0). Voices come from the browser.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- helpers ----------
+  const $ = (id) => document.getElementById(id);
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const kid of kids.flat()) {
+      if (kid == null || kid === false) continue;
+      el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    }
+    return el;
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmtTime = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
+  const fmtDay = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const svgCheck = () => {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("width", "14"); s.setAttribute("height", "14"); s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "3"); s.setAttribute("aria-hidden", "true");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", "M5 12l5 5 9-10"); s.append(p); return s;
+  };
+
+  // ---------- the agent's instructions ----------
+  const RULES = `You are "Prop Agent", an AI maintenance assistant in a university usability-test prototype. You chat with a tenant of a student residence in the Netherlands who reports something broken in their apartment.
+
+How to behave:
+- Write plain, calm English, short: at most 3 sentences per message. Ask at most one question per message.
+- You are an AI, not a person. Never pretend otherwise.
+- First make sure you understand the problem. If the description is vague and there is no photo, ask for a photo and a short description before diagnosing.
+- When you have enough to go on, give a diagnosis: the most likely problem, an honest confidence from 0 to 100, and the evidence in the photos or description it rests on. Below 70, list the likely alternatives and say what extra information would settle it.
+- Set "urgent": true when there is a risk of harm or fast damage: active flooding, water near sockets or electrics, a gas smell, sparks or a burning smell, no heating in freezing weather, or a front door that cannot be locked. Then tell the tenant to call the emergency repair line now.
+- Suggest who is likely responsible for the repair under Dutch tenancy law: the landlord must remedy defects (Art. 7:206 BW); the tenant pays for minor repairs (Art. 7:217 BW and the Besluit kleine herstellingen), meaning small, cheap everyday repairs, and for damage the tenant caused. If it is not clear, use "unclear". This is only a suggestion: the landlord makes the decision, and the tenant can ask for a person.
+- Give one practical, safe quick tip the tenant can do now, or an empty string if there is none.
+
+Reply with only one JSON object, no other text, in exactly this shape:
+{"message": string, "stage": "ask" | "diagnosis", "urgent": boolean, "diagnosis": null | {"problem": string, "confidence": number, "evidence": string, "alternatives": string[], "responsibility": "landlord" | "tenant" | "unclear", "responsibilityReason": string, "rule": string, "quickTip": string}}
+"message" is what you say to the tenant in the chat. Use "stage": "ask" with "diagnosis": null while you still need information.`;
+
+  const GREETING = "Hi, I'm Prop Agent, an AI assistant, not a person. Tell me what's broken and add a photo if you can.";
+
+  // ---------- the three versions (only how the agent looks changes; the AI and its wording are the same) ----------
+  const VARIANTS = {
+    cat: { n: 1, name: "Option 1 · Cat", title: "Cat assistant", desc: "Chat with a friendly cat", face: "🐱" },
+    person: { n: 2, name: "Option 2 · Person", title: "Person assistant", desc: "Chat with an assistant shown as a person", face: "🧑" },
+    text: { n: 3, name: "Option 3 · Text only", title: "Text only", desc: "Plain text messages, no picture", face: null },
+    human: { n: 4, name: "Option 4 · Talking person (3D)", title: "Talking person", desc: "Talk with an animated 3D person", face: "🧑" }
+  };
+  function agentWrap(el) {
+    const v = VARIANTS[S.variant];
+    if (!v || !v.face) {
+      el.classList.add("plain");
+      return h("div", { class: "plain-wrap" }, h("span", { class: "plain-label", text: "Prop Agent · AI" }), el);
+    }
+    return h("div", { class: "agent-row" }, h("span", { class: "av-sm", "aria-hidden": "true", text: v.face }), el);
+  }
+  function renderStart() {
+    $("options").replaceChildren(...Object.entries(VARIANTS).map(([key, v]) => h("button", { type: "button", class: "option", onclick: () => choose(key) },
+      v.face ? h("span", { class: "face", "aria-hidden": "true", text: v.face }) : h("span", { class: "face textonly", "aria-hidden": "true", text: "Aa" }),
+      h("span", { class: "opt-txt" }, h("small", { text: "Option " + v.n }), h("b", { text: v.title }), h("span", { text: v.desc })),
+      svgChev())));
+  }
+  function svgChev() {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("width", "20"); s.setAttribute("height", "20"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "chev");
+    s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2"); s.setAttribute("aria-hidden", "true");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", "M9 6l6 6-6 6"); s.append(p); return s;
+  }
+  function choose(key) {
+    S.variant = key;
+    log("chose version", VARIANTS[key].name);
+    go("chat");
+    if (key === "cat") speak(GREETING);
+    if (key === "human") loadHuman().then(() => { if (S.variant === "human" && S.view === "chat" && S.msgs.length === 1) speak(GREETING); });
+  }
+
+  // ---------- 3D talking person (Option 4) ----------
+  let head = null, headState = "idle", headPromise = null; // idle | loading | ready | failed
+  function loadHuman() {
+    if (headPromise) return headPromise;
+    headState = "loading"; renderCall();
+    headPromise = (async function () {
+      try {
+        const mod = await import("talkinghead");
+        head = new mod.TalkingHead($("humanStage"), {
+          lipsyncModules: ["en"], lipsyncLang: "en", cameraView: "head",
+          cameraRotateEnable: false, avatarMood: "neutral", modelFPS: 30
+        });
+        await head.showAvatar({ url: "avatar-mpfb.glb", body: "F", avatarMood: "neutral", lipsyncLang: "en" }, (ev) => {
+          if (ev && ev.lengthComputable) $("stageMsg").textContent = "Loading the face… " + Math.round(ev.loaded / ev.total * 100) + "%";
+        });
+        headState = "ready"; log("3D face", "loaded");
+      } catch (e) {
+        headState = "failed"; head = null;
+        log("3D face failed", String((e && e.message) || e).slice(0, 90));
+      }
+      renderCall();
+      return headState === "ready";
+    })();
+    return headPromise;
+  }
+  function startLips(spoken) {
+    if (!head || headState !== "ready") return;
+    try {
+      if (head.audioCtx && head.audioCtx.state === "suspended") head.audioCtx.resume();
+      head.stopSpeaking();
+      const words = spoken.split(/\s+/).filter(Boolean);
+      const wtimes = [], wdur = [];
+      let t = 80;
+      for (const w of words) {
+        const n = w.replace(/[^A-Za-z0-9]/g, "").length;
+        const d = Math.max(160, n * 66);
+        wtimes.push(t); wdur.push(d);
+        t += d + (/[.!?]$/.test(w) ? 320 : /[,;:]$/.test(w) ? 170 : 45);
+      }
+      const sr = head.audioCtx.sampleRate;
+      const buf = head.audioCtx.createBuffer(1, Math.max(1, Math.ceil(sr * (t + 200) / 1000)), sr);
+      head.speakAudio({ audio: buf, words: words, wtimes: wtimes, wdurations: wdur });
+    } catch (e) { /* lips are optional */ }
+  }
+
+  // ---------- cat voice (the cat talks; the tenant types) ----------
+  const voice = { on: true, supported: "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function", speaking: false };
+  function pickVoice() {
+    try {
+      const vs = window.speechSynthesis.getVoices() || [];
+      return vs.find((v) => /en[-_]GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+    } catch (e) { return null; }
+  }
+  function setSpeaking(b) { voice.speaking = b; renderCall(); }
+  function stopVoice() {
+    try { if (voice.supported) window.speechSynthesis.cancel(); } catch (e) {}
+    try { if (head) head.stopSpeaking(); } catch (e) {}
+    voice.speaking = false;
+  }
+  function speak(text) {
+    if (!text || (S.variant !== "cat" && S.variant !== "human")) return;
+    S.caption = text; renderCall();
+    const spoken = text.replace(/\[[A-Z ]+\]/g, "the number on your screen");
+    const human = S.variant === "human";
+    if (!voice.supported || !voice.on) { if (human) startLips(spoken); return; }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(spoken);
+      const v = pickVoice();
+      if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "en-GB"; }
+      u.pitch = human ? 1.0 : 1.6; u.rate = 1.0;
+      u.onstart = () => { setSpeaking(true); if (human) startLips(spoken); };
+      u.onend = () => { setSpeaking(false); if (human && head) { try { head.stopSpeaking(); } catch (e) {} } };
+      u.onerror = () => setSpeaking(false);
+      window.speechSynthesis.speak(u);
+    } catch (e) { setSpeaking(false); if (human) startLips(spoken); }
+  }
+  function renderCall() {
+    const vr = S.variant;
+    const on = (vr === "cat" || vr === "human") && S.view === "chat";
+    $("call").hidden = !on;
+    if (!on) return;
+    const showStage = vr === "human" && headState !== "failed";
+    $("stageWrap").hidden = !showStage;
+    $("catBig").hidden = showStage;
+    $("catBig").textContent = vr === "cat" ? "🐱" : "🧑";
+    $("stageMsg").hidden = !(vr === "human" && headState === "loading");
+    $("callEyebrow").textContent = vr === "cat" ? "Voice call · AI" : "Video call · AI";
+    $("catBig").classList.toggle("speaking", voice.speaking);
+    $("callStatus").textContent = vr === "human" && headState === "loading" ? "Connecting…" : S.busy ? "Thinking…" : voice.speaking ? "Speaking…" : "Your turn. Type your answer below.";
+    $("caption").textContent = S.caption || "";
+    const sb = $("soundBtn");
+    sb.textContent = !voice.supported ? "No sound on this device" : voice.on ? "Sound on" : "Sound off";
+    sb.setAttribute("aria-pressed", voice.supported && voice.on ? "true" : "false");
+    sb.disabled = !voice.supported;
+    $("replayBtn").hidden = !voice.supported || !voice.on || !S.caption || voice.speaking;
+  }
+  $("soundBtn").addEventListener("click", () => {
+    voice.on = !voice.on;
+    if (!voice.on) stopVoice();
+    log("sound", voice.on ? "on" : "off");
+    renderCall();
+  });
+  $("replayBtn").addEventListener("click", () => { log("replayed", "last line"); speak(S.caption); });
+
+  // ---------- availability data (next two weeks, weekdays only) ----------
+  const TIMES = [["13:00", "14:30"], ["09:00", "11:00"], ["10:00", "15:30"], ["09:30"], ["13:00", "16:00"]];
+  const DAYS = (function () {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+    const out = []; let n = 0;
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(monday); d.setDate(monday.getDate() + i);
+      const wk = d.getDay();
+      const avail = d > today && wk !== 0 && wk !== 6;
+      out.push({ date: d, key: d.toISOString().slice(0, 10), avail: avail, times: avail ? TIMES[(n++) % TIMES.length] : [] });
+    }
+    return out;
+  })();
+  const slotLabel = (id) => { if (!id) return ""; const [key, t] = id.split("|"); const d = DAYS.find((x) => x.key === key); return d ? fmtDay(d.date) + " · " + t : t; };
+  const FASTEST = DAYS.filter((d) => d.avail).flatMap((d) => d.times.map((t) => d.key + "|" + t)).slice(0, 3);
+
+  // ---------- state ----------
+  let S;
+  function freshState() {
+    return {
+      view: "start", variant: null, caption: "", msgs: [{ role: "agent", text: GREETING }],
+      turns: [{ role: "assistant", content: JSON.stringify({ message: GREETING, stage: "ask", urgent: false, diagnosis: null }) }],
+      images: [], pending: [], busy: false, ctl: null, diag: null, reportedAt: null,
+      tipOpen: false, personAsked: false, emergencyOpen: false, rating: null,
+      slot: null, day: null, stage: 2, cancelled: false, cancelAsk: false, contactOpen: false,
+      t0: Date.now(), log: []
+    };
+  }
+  S = freshState();
+
+  // ---------- AI connection ----------
+  let mode = "checking"; // live | scripted | checking
+  let limits = null;
+  const ready = (async function () {
+    try {
+      if (!window.claude || typeof window.claude.use !== "function") return null;
+      const s = await window.claude.use("sample");
+      if (!s) return null;
+      try { limits = await s.limits(); } catch (e) { limits = null; }
+      return s;
+    } catch (e) { return null; }
+  })().then(function (s) { mode = s ? "live" : "scripted"; renderPanel(); renderTray(); return s; });
+
+  function normalize(o) {
+    if (!o || typeof o !== "object" || Array.isArray(o)) throw { code: "invalid_json" };
+    const d = o.diagnosis && typeof o.diagnosis === "object" ? o.diagnosis : null;
+    const resp = d && ["landlord", "tenant", "unclear"].includes(d.responsibility) ? d.responsibility : "unclear";
+    const diag = d ? {
+      problem: String(d.problem || "Unknown problem"),
+      confidence: Math.max(0, Math.min(100, Math.round(Number(d.confidence) || 0))),
+      evidence: String(d.evidence || ""),
+      alternatives: Array.isArray(d.alternatives) ? d.alternatives.map(String).filter(Boolean).slice(0, 4) : [],
+      responsibility: resp,
+      responsibilityReason: String(d.responsibilityReason || ""),
+      rule: String(d.rule || ""),
+      quickTip: String(d.quickTip || "")
+    } : null;
+    return {
+      message: String(o.message || "").trim() || (diag ? "Here's what I think is wrong." : "Could you tell me a bit more?"),
+      stage: diag && o.stage !== "ask" ? "diagnosis" : "ask",
+      urgent: !!o.urgent,
+      diagnosis: diag
+    };
+  }
+
+  function scripted() {
+    const userTurns = S.turns.filter((t) => t.role === "user").length;
+    if (userTurns < 2 && !S.images.length) {
+      return { message: "Thanks. Could you send a photo or two and describe what looks broken?", stage: "ask", urgent: false, diagnosis: null };
+    }
+    return {
+      message: "From your description and photos, my conclusion is that a pipe under your sink has burst. Tell me when you're available and I'll arrange a handyman.",
+      stage: "diagnosis", urgent: false,
+      diagnosis: {
+        problem: "Burst pipe under the sink", confidence: 90,
+        evidence: "Water spraying from the pipe joint in your photo, and your description of water under the sink.",
+        alternatives: [], responsibility: "landlord",
+        responsibilityReason: "A burst pipe is a defect in the apartment, not a small everyday repair.",
+        rule: "Art. 7:206 BW",
+        quickTip: "Close the small valve under the sink (turn it clockwise) and put a bucket under the pipe."
+      }
+    };
+  }
+
+  const HIDE_CODES = ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"];
+  async function askAgent() {
+    const s = await ready;
+    if (!s || mode === "scripted") { await wait(900); return scripted(); }
+    const input = [{ role: "user", content: RULES }].concat(S.turns);
+    const opts = { cache: false };
+    if (limits && limits.images && S.images.length) opts.images = S.images.slice(-limits.images.maxCount).map((x) => x.file);
+    S.ctl = new AbortController(); opts.signal = S.ctl.signal;
+    try {
+      return normalize(await s.json(input, opts));
+    } catch (e) {
+      const code = e && e.code;
+      if (HIDE_CODES.includes(code)) {
+        mode = "scripted"; renderPanel(); renderTray(); log("AI unavailable", code + ", switched to scripted answers");
+        await wait(300); return scripted();
+      }
+      if (code === "images_unavailable") {
+        limits = Object.assign({}, limits, { images: undefined }); renderTray();
+        delete opts.images; S.ctl = new AbortController(); opts.signal = S.ctl.signal;
+        return normalize(await s.json(input, opts));
+      }
+      throw e;
+    }
+  }
+
+  const ERROR_COPY = {
+    rate_limited: "Too many requests right now. Wait a minute, then send your message again.",
+    image_rejected: "I couldn't read that photo. Try a different one (JPEG or PNG).",
+    session_expired: "Your session expired. Sign in again, then send your message.",
+    refused: "I can't help with that message. Try describing the repair problem.",
+    prompt_too_large: "This conversation got too long. Start a new session from the test controls."
+  };
+
+  // ---------- log ----------
+  function log(type, detail) {
+    const secs = Math.round((Date.now() - S.t0) / 1000);
+    S.log.push({ t: secs, type: type, detail: detail || "" });
+    renderLog();
+  }
+  const mmss = (s) => pad(Math.floor(s / 60)) + ":" + pad(s % 60);
+  function renderLog() {
+    const list = $("logList");
+    if (!S.log.length) { list.replaceChildren(h("li", { class: "empty", text: "Nothing yet. Events appear as the participant uses the prototype." })); return; }
+    list.replaceChildren(...S.log.map((e) => h("li", {}, h("time", { text: mmss(e.t) }), h("span", { class: "ev" }, h("b", { text: e.type }), e.detail ? " · " + e.detail : ""))));
+    list.scrollTop = list.scrollHeight;
+  }
+  function logText() {
+    const head = [
+      "Prop Agent session log",
+      "Started: " + new Date(S.t0).toLocaleString("en-GB"),
+      "Version: " + (S.variant ? VARIANTS[S.variant].name : "not chosen"),
+      "AI: " + (mode === "live" ? "live" : "scripted"),
+      "Explanation rating (1-5): " + (S.rating || "not given"),
+      ""
+    ];
+    return head.concat(S.log.map((e) => mmss(e.t) + "  " + e.type + (e.detail ? "  " + e.detail : ""))).join("\n");
+  }
+
+  // ---------- navigation ----------
+  const VIEWS = { start: "Start", chat: "S1 · Chat", diag: "S2 · Diagnosis", avail: "S3 · Availability", status: "S4 · Status" };
+  function go(view, silent) {
+    if (view !== "start" && !S.variant) view = "start";
+    if (view !== "chat") stopVoice();
+    S.view = view;
+    for (const v of Object.keys(VIEWS)) $("v-" + v).hidden = v !== view;
+    $("backBtn").hidden = view === "start";
+    const title = $("phTitle"), sub = $("phSub"), av = $("avatar");
+    const vr = VARIANTS[S.variant];
+    av.hidden = view === "start" || !vr || !vr.face;
+    if (vr && vr.face) { av.className = "avatar emoji"; av.textContent = vr.face; }
+    if (view === "start") { title.textContent = "Prop Agent"; sub.textContent = "Report a repair"; }
+    if (view === "chat" || view === "diag") { title.textContent = "Prop Agent"; sub.textContent = "AI assistant · not a person"; }
+    if (view === "avail") { title.textContent = "When are you available?"; sub.textContent = S.diag ? S.diag.problem : "Repair appointment"; }
+    if (view === "status") { title.textContent = "Repair status"; sub.textContent = S.reportedAt ? "Reported " + fmtDay(S.reportedAt) + ", " + fmtTime(S.reportedAt) : "No repair reported yet"; }
+    render();
+    for (const b of $("jump").querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.view === view ? "true" : "false");
+    if (!silent) log("screen", VIEWS[view]);
+  }
+  $("backBtn").addEventListener("click", () => go(S.view === "avail" ? "diag" : S.view === "chat" ? "start" : "chat"));
+
+  function render() {
+    if (S.view === "start") renderStart();
+    if (S.view === "chat") renderChat();
+    if (S.view === "diag") renderDiag();
+    if (S.view === "avail") renderAvail();
+    if (S.view === "status") renderStatus();
+    renderPanel();
+  }
+
+  // ---------- S1 chat ----------
+  function msgEl(m) {
+    if (m.role === "note") return h("div", { class: "note", role: "status", text: m.text });
+    if (m.role === "user") {
+      return h("div", { class: "bubble user" },
+        m.imgs.length ? h("div", { class: "thumbs" }, m.imgs.map((u) => h("img", { src: u, alt: "Photo you sent" }))) : null,
+        m.text ? h("p", { text: m.text }) : null);
+    }
+    return agentWrap(h("div", { class: "bubble agent" },
+      h("p", { text: m.text }),
+      m.urgent ? h("div", { class: "urgent" }, h("strong", { text: "Urgent. " }), "If it's safe, turn off the water or power, then call the emergency repair line: ", h("span", { class: "num", text: "[EMERGENCY NUMBER]" })) : null,
+      m.diag ? h("button", { type: "button", class: "btn primary sm", text: "See my diagnosis", onclick: () => go("diag") }) : null));
+  }
+  function renderChat() {
+    const chat = $("chat");
+    chat.replaceChildren(
+      h("div", { class: "stamp", text: "Today " + fmtTime(new Date(S.t0)) }),
+      ...S.msgs.map(msgEl),
+      S.busy ? agentWrap(h("div", { class: "bubble agent typing" },
+        h("span", { class: "dots", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
+        h("span", { text: "Thinking…" }),
+        h("button", { type: "button", class: "link-btn", text: "Stop", onclick: () => S.ctl && S.ctl.abort() }))) : null
+    );
+    chat.scrollTop = chat.scrollHeight;
+    renderCall();
+    $("sendBtn").disabled = S.busy;
+    $("attachBtn").disabled = S.busy;
+  }
+  function renderTray() {
+    const tray = $("tray");
+    tray.hidden = !S.pending.length;
+    $("trayThumbs").replaceChildren(...S.pending.map((p, i) => h("div", { class: "tray-item" },
+      h("img", { src: p.url, alt: "Photo ready to send" }),
+      h("button", { type: "button", "aria-label": "Remove photo", text: "×", onclick: () => { URL.revokeObjectURL(p.url); S.pending.splice(i, 1); renderTray(); } }))));
+    const canSee = mode === "scripted" || (limits && limits.images);
+    $("trayNote").textContent = S.pending.length + " photo" + (S.pending.length === 1 ? "" : "s") + " ready to send" + (canSee ? "" : ". The AI can't see photos in this view; it will only know you added them.");
+  }
+  $("attachBtn").addEventListener("click", () => $("photoInput").click());
+  $("photoInput").addEventListener("change", (e) => {
+    const max = (limits && limits.images && limits.images.maxCount) || 4;
+    for (const f of Array.from(e.target.files || [])) {
+      if (!f.type.startsWith("image/")) continue;
+      if (S.pending.length >= max) break;
+      S.pending.push({ file: f, url: URL.createObjectURL(f) });
+    }
+    e.target.value = "";
+    renderTray();
+  });
+  $("composer").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (S.busy) return;
+    const box = $("msg");
+    const text = box.value.trim();
+    const files = S.pending.slice();
+    if (!text && !files.length) { box.focus(); return; }
+    if (!S.reportedAt) S.reportedAt = new Date();
+    S.msgs.push({ role: "user", text: text, imgs: files.map((p) => p.url) });
+    S.images.push(...files);
+    S.turns.push({ role: "user", content: (text || "(no text)") + (files.length ? "\n[The tenant attached " + files.length + " photo" + (files.length > 1 ? "s" : "") + ".]" : "") });
+    log("tenant message", (text ? "\"" + text.slice(0, 80) + "\"" : "") + (files.length ? (text ? " + " : "") + files.length + " photo(s)" : ""));
+    box.value = ""; S.pending = []; renderTray();
+    S.busy = true; renderChat();
+    let out;
+    try {
+      out = await askAgent();
+    } catch (err) {
+      S.busy = false; S.ctl = null;
+      const code = err && err.code;
+      if (code === "cancelled") { log("agent stopped", "by participant"); }
+      else {
+        if (code === "image_rejected") S.images.splice(S.images.length - files.length, files.length);
+        S.msgs.push({ role: "note", text: ERROR_COPY[code] || "Something went wrong on my side. Send your message again." });
+        log("error", code || "unknown");
+      }
+      renderChat(); return;
+    }
+    S.busy = false; S.ctl = null;
+    S.turns.push({ role: "assistant", content: JSON.stringify(out) });
+    S.msgs.push({ role: "agent", text: out.message, urgent: out.urgent, diag: out.stage === "diagnosis" });
+    if (out.stage === "diagnosis") {
+      S.diag = Object.assign({}, out.diagnosis, { urgent: out.urgent, message: out.message });
+      S.tipOpen = false; S.personAsked = false; S.emergencyOpen = out.urgent; S.rating = null;
+      log("diagnosis", out.diagnosis.problem + " · " + out.diagnosis.confidence + "% · pays: " + out.diagnosis.responsibility + (out.urgent ? " · URGENT" : ""));
+    } else {
+      log("agent asked", out.message.slice(0, 90) + (out.urgent ? " · URGENT" : ""));
+    }
+    renderChat();
+    speak(out.message + (out.urgent ? " This is urgent. If it's safe, turn off the water or power, then call the emergency repair line on your screen." : ""));
+  });
+
+  // ---------- S2 diagnosis ----------
+  const PAYS = {
+    landlord: ["Who pays? Most likely your landlord", "landlord pays"],
+    tenant: ["Who pays? Most likely you (a minor repair)", "you pay (minor repair)"],
+    unclear: ["Who pays? Not clear yet", "to be decided"]
+  };
+  function renderDiag() {
+    const body = $("diagBody"), actions = $("diagActions");
+    const d = S.diag;
+    if (!d) {
+      body.replaceChildren(h("div", { class: "card" },
+        h("h3", { text: "No diagnosis yet" }),
+        h("p", { text: "Describe the problem in the chat first, and add a photo if you can." }),
+        h("button", { type: "button", class: "btn primary sm", text: "Go to the chat", onclick: () => go("chat") })));
+      actions.replaceChildren();
+      return;
+    }
+    const low = d.confidence < 70;
+    const firstImg = S.images.length ? S.images[S.images.length - 1].url : null;
+    const pays = PAYS[d.responsibility];
+    body.replaceChildren(
+      h("div", { class: "card" },
+        h("div", { class: "row-between" }, h("span", { class: "eyebrow", text: "Diagnosis" }), h("span", { class: "pill " + (low ? "warn" : "ok"), text: d.confidence + "% confidence" })),
+        h("h3", { text: low ? "Not sure yet: " + d.problem : d.problem }),
+        h("p", { text: d.message }),
+        low && d.alternatives.length ? h("div", {}, h("p", { text: "It could also be:", style: "font-weight: 600" }), h("ul", { class: "alts" }, d.alternatives.map((a) => h("li", { text: a })))) : null,
+        h("div", { class: "evidence" },
+          firstImg ? h("img", { src: firstImg, alt: "Your photo the diagnosis is based on" }) : h("span", { class: "ph", "aria-hidden": "true", text: "Aa" }),
+          h("span", { text: "Based on: " + (d.evidence || (firstImg ? "your photo" : "your description")) })),
+        h("div", { class: "pays" },
+          h("strong", { text: pays[0] }),
+          d.responsibilityReason ? h("span", { text: d.responsibilityReason }) : null,
+          d.rule ? h("small", { text: "Rule: " + d.rule }) : null,
+          h("small", { text: "Your landlord makes the final decision. You can ask a person to review it." })),
+        h("div", { style: "display: flex; flex-direction: column; gap: 6px" },
+          h("span", { id: "rateLabel", style: "font-size: 14px; font-weight: 600", text: "How clear and fair is this explanation?" }),
+          h("div", { class: "rating", role: "group", "aria-labelledby": "rateLabel" }, [1, 2, 3, 4, 5].map((n) =>
+            h("button", { type: "button", "aria-pressed": S.rating === n ? "true" : "false", text: String(n), onclick: () => { S.rating = n; log("explanation rating", n + "/5"); renderDiag(); } }))),
+          h("div", { class: "rating-scale", "aria-hidden": "true" }, h("span", { text: "Not at all" }), h("span", { text: "Very" })))
+      ),
+      S.tipOpen && d.quickTip ? agentWrap(h("div", { class: "bubble agent" }, h("p", {}, h("b", { text: "Quick tip: " }), d.quickTip))) : null,
+      S.personAsked ? agentWrap(h("div", { class: "bubble agent" }, h("p", { text: "I've asked [RESIDENCE OFFICE] to contact you. A person usually replies within [RESPONSE TIME]." }))) : null,
+      S.emergencyOpen ? h("div", { class: "card emergency" },
+        h("h3", { text: "Water flooding, or near sockets?" }),
+        h("p", { text: "If it's safe, turn off the main water valve or the power. Then call the emergency repair line:" }),
+        h("p", { class: "num", style: "font-size: 18px; font-weight: 700", text: "[EMERGENCY NUMBER]" }),
+        h("p", { style: "font-size: 13px; color: var(--muted)", text: "I'll tell your landlord right away." })) : null
+    );
+    const btns = [];
+    if (!low) {
+      if (d.quickTip) btns.push(h("button", { type: "button", class: "btn", text: S.tipOpen ? "Hide tip" : "Quick tip", onclick: () => { S.tipOpen = !S.tipOpen; if (S.tipOpen) log("opened", "quick tip"); renderDiag(); } }));
+      btns.push(h("button", { type: "button", class: "btn primary", text: "Book appointment", onclick: () => go("avail") }));
+    } else {
+      btns.push(h("button", { type: "button", class: "btn primary", text: "Add more info", onclick: () => { go("chat"); $("msg").focus(); } }));
+      btns.push(h("button", { type: "button", class: "btn", text: "Talk to a person", onclick: () => { S.personAsked = true; log("asked for a person"); renderDiag(); } }));
+    }
+    btns.push(h("button", { type: "button", class: "btn danger", text: "Emergency call", onclick: () => { S.emergencyOpen = !S.emergencyOpen; if (S.emergencyOpen) log("opened", "emergency call"); renderDiag(); } }));
+    actions.replaceChildren(...btns);
+  }
+
+  // ---------- S3 availability ----------
+  function pickSlot(id) { S.slot = id; S.day = id.split("|")[0]; S.cancelled = false; log("picked slot", slotLabel(id)); renderAvail(); }
+  function renderAvail() {
+    $("fastList").replaceChildren(...FASTEST.map((id) => h("button", { type: "button", class: "slot", "aria-pressed": S.slot === id ? "true" : "false", onclick: () => pickSlot(id) },
+      h("span", { text: slotLabel(id) }), S.slot === id ? svgCheck() : null)));
+
+    const first = DAYS[0].date, last = DAYS[DAYS.length - 1].date;
+    const m1 = first.toLocaleDateString("en-GB", { month: "long" }), m2 = last.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    $("calMonth").textContent = m1 === last.toLocaleDateString("en-GB", { month: "long" }) ? m2 : m1 + " – " + m2;
+    const cells = ["M", "T", "W", "T", "F", "S", "S"].map((d) => h("div", { class: "dow", "aria-hidden": "true", text: d }));
+    for (const d of DAYS) {
+      const num = String(d.date.getDate());
+      if (!d.avail) cells.push(h("div", { class: "day off", text: num }));
+      else cells.push(h("button", { type: "button", class: "day", "aria-pressed": S.day === d.key ? "true" : "false", "aria-label": fmtDay(d.date) + ", available", text: num, onclick: () => { S.day = d.key; renderAvail(); } }));
+    }
+    $("cal").replaceChildren(...cells);
+
+    const day = DAYS.find((x) => x.key === S.day);
+    $("dayTimes").replaceChildren(day ? h("div", { style: "display: flex; flex-direction: column; gap: 8px; padding-top: 4px" },
+      h("span", { style: "font-size: 14px; font-weight: 600", text: "Times on " + fmtDay(day.date) }),
+      h("div", { class: "times" }, day.times.map((t) => { const id = day.key + "|" + t; return h("button", { type: "button", "aria-pressed": S.slot === id ? "true" : "false", text: t, onclick: () => pickSlot(id) }); }))) : "");
+
+    $("availFooter").replaceChildren(...(S.slot ? [
+      h("p", { style: "margin: 0; font-size: 14px; color: var(--muted)" }, "Selected: ", h("b", { style: "color: var(--ink)", text: slotLabel(S.slot) }), ". Your landlord approves the repair before the handyman confirms."),
+      h("button", { type: "button", class: "btn primary wide", text: "Confirm availability", onclick: () => {
+        const notes = $("notes").value.trim();
+        const via = document.querySelector('input[name="contact"]:checked');
+        log("confirmed availability", slotLabel(S.slot) + (notes ? " · notes: \"" + notes.slice(0, 60) + "\"" : "") + " · contact: " + (via ? via.value : "none"));
+        S.cancelled = false; S.cancelAsk = false; go("status");
+      } })
+    ] : [h("button", { type: "button", class: "btn wide", disabled: true, text: "Pick a time first" })]));
+  }
+
+  // ---------- S4 status ----------
+  function renderStatus() {
+    const d = S.diag;
+    const payer = d ? PAYS[d.responsibility][1] : "to be decided";
+    const cards = [];
+    if (S.slot && !S.cancelled) {
+      cards.push(h("div", { class: "card" },
+        h("span", { class: "eyebrow", text: "Current appointment" }),
+        h("h3", { text: slotLabel(S.slot) }),
+        h("p", { style: "color: var(--muted)", text: (d ? d.problem : "Repair") + " · Handyman: [CONTRACTOR NAME]" }),
+        S.cancelAsk ? h("div", { class: "pays", style: "background: var(--danger-soft)" },
+          h("span", { text: "Cancel this appointment? Your landlord and the handyman will be told." }),
+          h("div", { class: "row", style: "display: flex; gap: 8px; margin-top: 6px" },
+            h("button", { type: "button", class: "btn plain", style: "flex: 1", text: "Keep it", onclick: () => { S.cancelAsk = false; renderStatus(); } }),
+            h("button", { type: "button", class: "btn danger primary", style: "flex: 1", text: "Yes, cancel", onclick: () => { S.cancelAsk = false; S.cancelled = true; if (S.stage > 3) S.stage = 3; log("cancelled appointment"); renderStatus(); } })))
+          : h("div", { style: "display: flex; gap: 8px" },
+            h("button", { type: "button", class: "btn", style: "flex: 1", text: "Change time", onclick: () => go("avail") }),
+            h("button", { type: "button", class: "btn danger", style: "flex: 1", text: "Cancel", onclick: () => { S.cancelAsk = true; renderStatus(); } }))
+      ));
+    } else {
+      cards.push(h("div", { class: "card" },
+        h("h3", { text: S.cancelled ? "Appointment cancelled" : "No appointment yet" }),
+        h("p", { style: "color: var(--muted)", text: S.cancelled ? "Your repair request is still open. Pick a new time when it suits you." : "Pick a time so a handyman can come and fix it." }),
+        h("button", { type: "button", class: "btn primary sm", text: "Pick a time", onclick: () => go("avail") })));
+    }
+    if (S.contactOpen) {
+      cards.push(h("div", { class: "card" },
+        h("span", { class: "eyebrow", text: "Your landlord" }),
+        h("p", {}, "Phone: ", h("span", { class: "num", text: "[LANDLORD PHONE]" })),
+        h("p", {}, "Email: ", h("span", { class: "num", text: "[LANDLORD EMAIL]" }))));
+    }
+    const booked = !S.slot ? "Pick a time first" : S.cancelled ? "Cancelled. Pick a new time" : S.stage > 3 ? "Handyman confirmed " + slotLabel(S.slot) : "Waiting for the handyman to confirm " + slotLabel(S.slot);
+    const steps = [
+      ["Reported", S.reportedAt ? fmtDay(S.reportedAt) + ", " + fmtTime(S.reportedAt) : "Not yet"],
+      ["Diagnosed", d ? d.problem + " · " + d.confidence + "% confidence" : "Waiting"],
+      ["Landlord decision", S.stage > 2 ? "Approved: " + payer : "Waiting for your landlord. Suggested: " + payer],
+      ["Booked", booked],
+      ["Paid", d && d.responsibility === "tenant" ? "You pay after the repair" : "Paid by your landlord after the repair"],
+      ["Repaired", S.stage > 5 ? "You confirmed it works" : "You'll be asked to confirm it works"],
+      ["Closed", ""]
+    ];
+    const list = h("ol", { class: "steps" }, steps.map((s, i) => {
+      const st = i < S.stage ? "done" : i === S.stage ? "current" : "todo";
+      return h("li", { class: "step " + st, "aria-current": st === "current" ? "step" : null },
+        h("div", { class: "rail" }, h("span", { class: "dot" }, st === "done" ? svgCheck() : null), i < steps.length - 1 ? h("span", { class: "line" }) : null),
+        h("div", { class: "txt" }, h("b", { text: s[0] }), s[1] ? h("span", { text: s[1] }) : null,
+          h("span", { class: "sr", text: st === "done" ? " (done)" : st === "current" ? " (in progress)" : " (to do)" })));
+    }));
+    cards.push(h("div", { class: "card" }, h("span", { class: "eyebrow", text: "Progress" }), list));
+    $("statusBody").replaceChildren(...cards);
+  }
+  $("toChatBtn").addEventListener("click", () => go("chat"));
+  $("contactBtn").addEventListener("click", () => { S.contactOpen = !S.contactOpen; if (S.contactOpen) log("opened", "contact landlord"); renderStatus(); });
+
+  // ---------- facilitator panel ----------
+  const STAGE_NAMES = ["Reported", "Diagnosed", "Landlord decision", "Booked", "Paid", "Repaired", "Closed", "Closed"];
+  function renderPanel() {
+    const box = $("aiStatus");
+    box.className = "ai-status " + mode;
+    $("aiText").textContent = mode === "live"
+      ? "Live AI: answers come from Claude on your account" + (limits && limits.images ? ", and it can see the photos." : ". Photos aren't sent in this view.")
+      : mode === "scripted"
+        ? "Scripted answers: live AI isn't available here, so the agent follows the burst-pipe script."
+        : "Connecting to the AI…";
+    $("stageText").textContent = S.stage >= 7
+      ? "The repair is closed."
+      : "Now at: " + STAGE_NAMES[S.stage] + ". Use this to play the landlord and handyman.";
+    $("advanceBtn").disabled = S.stage >= 7;
+    $("variantText").textContent = "Version: " + (S.variant ? VARIANTS[S.variant].name : "not chosen yet");
+  }
+  for (const b of $("jump").querySelectorAll("button")) b.addEventListener("click", () => go(b.dataset.view));
+  $("advanceBtn").addEventListener("click", () => {
+    if (S.stage >= 7) return;
+    S.stage += 1;
+    log("status advanced", STAGE_NAMES[S.stage - 1] + " done");
+    if (S.view === "status") renderStatus();
+    renderPanel();
+  });
+  $("resetBtn").addEventListener("click", () => {
+    if (S.ctl) S.ctl.abort();
+    stopVoice();
+    for (const x of S.images.concat(S.pending)) URL.revokeObjectURL(x.url);
+    S = freshState();
+    $("msg").value = ""; $("notes").value = ""; $("telInput").value = ""; $("mailInput").value = ""; $("viaTel").checked = true;
+    $("copyFallback").hidden = true;
+    renderTray(); go("start", true); log("new session");
+  });
+  $("copyBtn").addEventListener("click", () => {
+    const text = logText();
+    const btn = $("copyBtn");
+    const fallback = () => { const ta = $("copyFallback"); ta.value = text; ta.hidden = false; ta.focus(); ta.select(); btn.textContent = "Select and copy"; };
+    try {
+      navigator.clipboard.writeText(text).then(() => { btn.textContent = "Copied"; setTimeout(() => { btn.textContent = "Copy log"; }, 1500); }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  // ---------- start ----------
+  renderTray();
+  go("start", true);
+  renderLog();
+})();
+</script>
+
+</body>
+</html>

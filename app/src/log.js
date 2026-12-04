@@ -1,6 +1,7 @@
 // Study log. Every event is kept in memory (for the facilitator panel) and sent to the server,
 // which appends it to app/logs/<participant>.jsonl. Participant ids are pseudonyms like P01.
 import { useEffect, useState } from "react";
+import { api } from "./http.js";
 
 let events = [];
 let t0 = Date.now();
@@ -21,7 +22,7 @@ export function log(type, detail) {
   };
   events = [...events, e];
   listeners.forEach((f) => f(events));
-  fetch("/api/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ participant: ctx.pid, events: [e] }) }).catch(() => {});
+  api("/api/log", { method: "POST", body: JSON.stringify({ participant: ctx.pid, events: [e] }) }).catch(() => {});
 }
 
 export function useLog() {

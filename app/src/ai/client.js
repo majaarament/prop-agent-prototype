@@ -1,15 +1,15 @@
 // Browser side of the AI: calls our own server (/api/ai), which adds the key and forwards to Claude.
 import { SYSTEM, normalize, parseJSON, apiError, readStream, toApiMessages } from "./prompt.js";
 import { scriptedTurn } from "./scripted.js";
+import { api } from "../http.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function callServer({ msgs, images, model, effort, signal, onThought }) {
   let r;
   try {
-    r = await fetch("/api/ai", {
+    r = await api("/api/ai", {
       method: "POST",
-      headers: { "content-type": "application/json" },
       body: JSON.stringify({ system: SYSTEM, messages: toApiMessages(msgs, images), model, effort }),
       signal
     });
@@ -62,7 +62,8 @@ export const ERROR_COPY = {
   bad_key: "The AI isn't connected right now. The facilitator needs to check the API key.",
   overloaded: "The AI is busy right now. Wait a few seconds, then send your message again.",
   network: "I can't reach the AI. Check the internet connection, then send your message again.",
-  invalid_json: "I got muddled writing my answer. Send your message again."
+  invalid_json: "I got muddled writing my answer. Send your message again.",
+  bad_code: "This test session needs a study code. The facilitator can enter it."
 };
 
 // Photos are scaled down in the browser: a full-size copy for the AI, a small thumbnail to share with Henk's screen.

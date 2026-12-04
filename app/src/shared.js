@@ -3,14 +3,23 @@
 // Without the server (e.g. opening a static build) it still works, but only on one screen.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { newCase } from "./data.js";
+import { api } from "./http.js";
 
+// online: our server answers. ai: a key is set. shared: the case can sync between screens. needsCode: a study code is required.
 export function useServer() {
-  const [s, setS] = useState({ checked: false, online: false, ai: false });
-  useEffect(() => {
-    fetch("/api/health").then((r) => r.json()).then((b) => setS({ checked: true, online: true, ai: Boolean(b.ai) }))
-      .catch(() => setS({ checked: true, online: false, ai: false }));
-  }, []);
-  return s;
+  const [s, setS] = useState({ checked: false, online: false, ai: false, shared: false, needsCode: false, codeOk: true });
+  const check = async () => {
+    try {
+      const b = await (await fetch("/api/health")).json();
+      let codeOk = true;
+      if (b.needsCode) codeOk = (await api("/api/log", { method: "POST", body: JSON.stringify({ participant: "check", events: [] }) })).status !== 401;
+      setS({ checked: true, online: true, ai: Boolean(b.ai), shared: Boolean(b.shared), needsCode: Boolean(b.needsCode), codeOk, host: b.host || "local" });
+    } catch (e) {
+      setS({ checked: true, online: false, ai: false, shared: false, needsCode: false, codeOk: true });
+    }
+  };
+  useEffect(() => { check(); }, []);
+  return { ...s, recheck: check };
 }
 
 export function useSharedCase(online) {
@@ -33,7 +42,7 @@ export function useSharedCase(online) {
     const tick = async () => {
       if (inflight.current) return;
       try {
-        const s = await (await fetch("/api/case")).json();
+        const s = await (await api("/api/case")).json();
         if (stop) return;
         if (!s.kase) { post({ patch: ref.current }); return; } // fresh server: publish our case
         take(s);
@@ -48,7 +57,7 @@ export function useSharedCase(online) {
     if (!online) return;
     inflight.current++;
     try {
-      const s = await (await fetch("/api/case", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+      const s = await (await api("/api/case", { method: "POST", body: JSON.stringify(body) })).json();
       inflight.current--;
       take(s);
     } catch (e) { inflight.current--; }

@@ -21,6 +21,18 @@ Without a key the app plays the scripted broken-boiler case. You can also switch
 ## The API key
 The key goes in `app/.env` only. The small server inside Vite (`server/api.js`) adds it when it forwards requests to Claude, so it never reaches the browser or the phone. `.env` is in `.gitignore`: never commit it. Set a spending limit in the Claude Console.
 
+## Put it online (Vercel)
+`npm run dev` runs a small server for the AI. On Vercel the same routes are the files in `api/` (Vercel Functions), so nothing extra to install.
+
+1. In Vercel, import the GitHub repo and set **Root Directory** to `app` (Framework: Vite).
+2. **Settings → Environment Variables**, add:
+   - `ANTHROPIC_API_KEY`: your key. `.env` is never uploaded, so Vercel needs it here.
+   - `STUDY_CODE`: any word, e.g. `kastanje`. Without it, anyone who finds the address can use your API credits. Participants enter it once, or open `https://your-app.vercel.app/?code=kastanje`.
+3. **Redeploy** (Deployments → ⋯ → Redeploy). Environment variables only apply to new deployments.
+4. To let Henk's screen sync with the tenant's phone online, add a database: **Storage → Upstash for Redis → Connect** to this project, then redeploy. It sets the `KV_REST_API_URL` and `KV_REST_API_TOKEN` variables, which the app picks up by itself. The study log is then also saved there (lists `propagent:log:<participant>`). Without Redis, each screen works on its own and the log goes to Vercel's function logs; use **Download** in the test controls after each session.
+
+Check: `https://your-app.vercel.app/api/health` should show `"ai":true`, and `"shared":true` once Redis is connected.
+
 ## Test the AI
 ```bash
 npm run eval:urgency   # keyword safety check only, free

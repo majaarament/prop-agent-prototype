@@ -20,7 +20,8 @@ export default function Panel() {
     : !server.online ? "No server: run the app with npm run dev. Answers are scripted, and Henk's screen can't sync."
       : settings.ai === "scripted" ? "Scripted answers (the broken-boiler case), chosen below."
         : server.ai ? "Live AI: Claude (" + settings.model.replace("claude-", "").replace(/-/g, " ") + ", " + settings.effort + " effort), called from the server. The key never reaches the phone."
-          : "No API key on the server, so answers are scripted. Put ANTHROPIC_API_KEY in app/.env and restart npm run dev.";
+          : server.host === "vercel" ? "No API key on Vercel, so answers are scripted. Add ANTHROPIC_API_KEY under Project → Settings → Environment Variables, then redeploy."
+            : "No API key on the server, so answers are scripted. Put ANTHROPIC_API_KEY in app/.env and restart npm run dev.";
 
   const approve = (payer) => {
     const now = Date.now();
@@ -43,6 +44,7 @@ export default function Panel() {
       <div><h2>Test controls</h2><p>For the facilitator. Participants use the phone only.</p></div>
 
       <div className={"ai-status " + (settings.ai === "live" && liveOk ? "live" : "scripted")}><span className="ai-dot" /><span>{aiText}</span></div>
+      {server.online && !server.shared ? <p>Henk's screen can't sync here: this host has no shared storage. Connect Upstash Redis in Vercel (Storage), or run the app with npm run dev. Use Download for the log.</p> : null}
 
       <div className="stack">
         <h3>Participant</h3>

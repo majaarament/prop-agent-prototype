@@ -86,6 +86,7 @@ export function apiError(status, body) {
   const t = (body && body.error && body.error.type) || "";
   const msg = (body && body.error && body.error.message) || "";
   if (t === "no_key") return { code: "no_key", detail: msg };
+  if (t === "bad_code") return { code: "bad_code", detail: msg };
   if (status === 401 || status === 403 || t === "authentication_error" || t === "permission_error") return { code: "bad_key", detail: msg };
   if (status === 429 || t === "rate_limit_error") return { code: "rate_limited", detail: msg };
   if (status === 529 || status >= 500 || t === "overloaded_error" || t === "api_error") return { code: "overloaded", detail: msg };

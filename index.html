@@ -17,37 +17,39 @@
 <style>
 /* Layout: a phone-sized app on the left, a facilitator panel on the right (stacks below on phones). */
 :root {
-  --page: #E9ECF0;
+  --page: #E4E8EB;
+  --app: #EEF2F4;
+  --strip: #E4EDF0;
   --surface: #FFFFFF;
-  --surface-2: #F3F4F7;
-  --ink: #16181D;
-  --muted: #545A65;
-  --line: #DADDE3;
-  --accent: #1F5FBF;
+  --surface-2: #F1F4F6;
+  --ink: #1B2429;
+  --muted: #56636B;
+  --line: #D9E0E4;
+  --accent: #2E6A7F;
   --accent-ink: #FFFFFF;
-  --accent-soft: #E6EEFA;
-  --accent-strong: #174A96;
-  --ok: #17603C;
-  --ok-soft: #DCF0E4;
-  --warn: #874706;
-  --warn-soft: #FBE8D0;
-  --danger: #A8231C;
-  --danger-soft: #FCECEB;
+  --accent-soft: #E1EDF1;
+  --accent-strong: #1F5265;
+  --ok: #2E6A7F;
+  --ok-soft: #E1EDF1;
+  --warn: #9A4A16;
+  --warn-soft: #FCEFE5;
+  --danger: #A8431B;
+  --danger-soft: #FCEDE5;
   --font: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --page: #0E1013; --surface: #171A1F; --surface-2: #20242B; --ink: #ECEEF2; --muted: #A4AAB5; --line: #2E333B;
-    --accent: #79A6F2; --accent-ink: #0A1324; --accent-soft: #1B2840; --accent-strong: #A9C6F7;
-    --ok: #86D6A8; --ok-soft: #16301F; --warn: #F3B970; --warn-soft: #3A2712; --danger: #F2938B; --danger-soft: #3A1614;
+    --page: #0C1012; --app: #12181B; --strip: #172227; --surface: #1A2226; --surface-2: #222B30; --ink: #E9EEF0; --muted: #A2AEB4; --line: #2D393F;
+    --accent: #7DB8CB; --accent-ink: #0B1A20; --accent-soft: #1C2F37; --accent-strong: #A8D2DF;
+    --ok: #7DB8CB; --ok-soft: #1C2F37; --warn: #F0B27F; --warn-soft: #3A2616; --danger: #F29A7A; --danger-soft: #3A1E14;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --page: #0E1013; --surface: #171A1F; --surface-2: #20242B; --ink: #ECEEF2; --muted: #A4AAB5; --line: #2E333B;
-  --accent: #79A6F2; --accent-ink: #0A1324; --accent-soft: #1B2840; --accent-strong: #A9C6F7;
-  --ok: #86D6A8; --ok-soft: #16301F; --warn: #F3B970; --warn-soft: #3A2712; --danger: #F2938B; --danger-soft: #3A1614;
+  --page: #0C1012; --app: #12181B; --strip: #172227; --surface: #1A2226; --surface-2: #222B30; --ink: #E9EEF0; --muted: #A2AEB4; --line: #2D393F;
+  --accent: #7DB8CB; --accent-ink: #0B1A20; --accent-soft: #1C2F37; --accent-strong: #A8D2DF;
+  --ok: #7DB8CB; --ok-soft: #1C2F37; --warn: #F0B27F; --warn-soft: #3A2616; --danger: #F29A7A; --danger-soft: #3A1E14;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -189,6 +191,7 @@ input.field { height: 44px; padding: 0 12px; }
 .log .ev { min-width: 0; overflow-wrap: anywhere; }
 .log .ev b { font-weight: 600; }
 .empty { color: var(--muted); font-size: 13px; }
+.log li.empty { display: block; }
 .copy-fallback { width: 100%; height: 120px; font-family: var(--mono); font-size: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); padding: 8px; }
 
 /* Start screen and avatar versions */
@@ -233,6 +236,191 @@ input.field { height: 44px; padding: 0 12px; }
 .credits { font-size: 12px; color: var(--muted); }
 .caption { font-size: 16px; line-height: 1.4; max-width: 34ch; min-height: 1.4em; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* Explainable AI */
+.bubble.typing { flex-direction: column; align-items: stretch; }
+.typing-row { display: flex; align-items: center; gap: 10px; }
+.thinking-live { font-size: 13px; line-height: 1.4; color: var(--muted); font-style: italic; max-height: 132px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid var(--accent-soft); padding-left: 10px; margin: 0; }
+.why { border-top: 1px dashed var(--line); padding-top: 4px; }
+.why > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); min-height: 36px; display: flex; align-items: center; gap: 6px; list-style: none; }
+.why > summary::-webkit-details-marker, .xai > summary::-webkit-details-marker { display: none; }
+.why > summary::before, .xai > summary .eyebrow::before { content: "\25B8"; display: inline-block; margin-right: 6px; transition: transform 0.15s; }
+.why[open] > summary::before, .xai[open] > summary .eyebrow::before { transform: rotate(90deg); }
+.why-body { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
+.why-body p { margin: 0; white-space: normal; }
+.why.inner { border-top: none; padding-top: 0; }
+.thought { white-space: pre-wrap; font-size: 13px; line-height: 1.45; color: var(--muted); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; max-height: 240px; overflow-y: auto; margin: 0; }
+.think-note { font-size: 12px; color: var(--muted); }
+.xai > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; }
+.xai .tag { font-size: 12px; font-weight: 600; color: var(--accent-strong); background: var(--accent-soft); border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
+.xai-body { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
+.xai-sec { display: flex; flex-direction: column; gap: 6px; }
+.xai-sec .sub-title { font-size: 14px; font-weight: 700; margin: 0; }
+.xai-sec p, .xai-sec li { font-size: 14px; }
+.meter { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.xai-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: s; }
+.xai-steps li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; counter-increment: s; }
+.xai-steps li::before { content: counter(s); width: 24px; height: 24px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.xai-steps b { display: block; font-size: 14px; }
+.xai-steps span { font-size: 13px; color: var(--muted); }
+.factors { display: flex; flex-direction: column; gap: 10px; }
+.factor { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 13px; align-items: baseline; }
+.factor .src { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); white-space: nowrap; }
+.factor .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.factor .bar i { display: block; height: 100%; border-radius: 3px; }
+.factor.for .bar i { background: var(--ok); }
+.factor.against .bar i { background: var(--warn); }
+.factor .dir { font-weight: 700; }
+.factor.for .dir { color: var(--ok); }
+.factor.against .dir { color: var(--warn); }
+.seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg.three button { text-align: center; }
+.seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.field-row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; min-width: 0; }
+.field-row label { font-weight: 600; }
+select.field { height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 10px; font: inherit; font-size: 14px; color: inherit; width: 100%; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+/* ===== Maintenance look (matches the tenant-screens design) ===== */
+.phone { position: relative; background: var(--app); }
+.ph-head { gap: 10px; padding: 10px 12px; }
+.avatar.tile { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-strong); font-size: 20px; }
+.ph-title .t { font-size: 16px; }
+.ph-title .s { font-size: 12px; }
+#historyBtn { margin-left: auto; color: var(--muted); }
+.ai-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--strip); border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--accent-strong); }
+.ai-strip .who { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.chip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 12.5px; color: var(--ink); }
+.stamp { background: transparent; }
+.bubble { border-radius: 14px; }
+.bubble.agent { border: none; box-shadow: 0 1px 2px rgba(20, 40, 50, 0.07); border-bottom-left-radius: 4px; }
+.bubble.user { background: var(--accent); border-bottom-right-radius: 4px; }
+.bubble.user .lbl { font-size: 11px; font-weight: 700; opacity: 0.85; }
+.info-tag { align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px 10px; }
+.info-tag.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.starter { display: flex; flex-direction: column; gap: 8px; }
+.chips2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chip2 { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; text-align: left; }
+.chip2 svg { color: var(--accent); flex-shrink: 0; }
+.photo-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 10px; border: 1.5px dashed var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; font-size: 14px; }
+.sos { background: var(--danger-soft); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--danger); }
+.sos p { margin: 0; }
+.sos .btn { background: var(--danger); border-color: var(--danger); color: #fff; min-height: 40px; font-size: 14px; }
+.num.big { font-size: 18px; font-weight: 700; }
+.replies { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; align-self: flex-end; max-width: 85%; }
+.reply { min-height: 38px; padding: 4px 16px; border-radius: 19px; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent-strong); font-weight: 600; font-size: 14px; text-align: right; }
+.composer { gap: 8px; padding: 8px 10px 12px; }
+.composer input[type="text"] { height: 40px; border-radius: 20px; font-size: 14px; }
+.cam-btn { width: 40px; height: 40px; border-radius: 20px; border: none; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex-shrink: 0; }
+.send-btn { width: 40px; height: 40px; border: none; background: transparent; color: var(--accent); display: grid; place-items: center; flex-shrink: 0; border-radius: 20px; }
+.send-btn:disabled, .cam-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn { border-radius: 10px; }
+.btn.primary { border-color: var(--accent); }
+.card { border-radius: 12px; box-shadow: 0 1px 2px rgba(20, 40, 50, 0.05); gap: 12px; }
+.eyebrow { font-size: 11px; letter-spacing: 0.07em; }
+.pill.soft { background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 500; }
+.dsec { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+.dsec p { font-size: 14px; }
+.based { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.based img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; }
+.qchip { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+.rule-src { font-size: 12px; color: var(--muted); }
+.rule-src a { color: var(--accent-strong); font-weight: 600; }
+.paybox { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
+.paybox b { font-size: 16px; display: block; }
+.paybox small { display: block; font-size: 12px; color: var(--muted); }
+.paybox .r { text-align: right; }
+.fixbox { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.muted { color: var(--muted); font-size: 13px; }
+.link-btn.sm { min-height: 32px; font-size: 13px; padding: 4px 0; align-self: flex-start; }
+.diag-foot { padding: 0 12px 6px; }
+/* availability */
+.card-q { font-size: 16px !important; }
+.tgrid { display: grid; grid-template-columns: 84px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
+.tgrid .dh { font-size: 12px; font-weight: 700; text-align: center; color: var(--muted); }
+.tgrid .rh b { display: block; font-size: 13px; }
+.tgrid .rh small { font-size: 11px; color: var(--muted); }
+.tcell { height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); display: grid; place-items: center; }
+.tcell[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); flex-shrink: 0; }
+.check small { display: block; color: var(--muted); font-size: 12px; }
+.center { align-self: center; }
+/* status */
+.case-head { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; }
+.case-head small { color: var(--muted); font-size: 12px; }
+.case-head h2 { margin: 0; font-size: 18px; line-height: 1.25; }
+.tl { list-style: none; margin: 0; padding: 0; }
+.tl > li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; }
+.tl .rail { width: 22px; }
+.tl .dot { width: 22px; height: 22px; }
+.tl li.done .dot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tl li.current .dot { border: 3px solid var(--accent); }
+.tl li.current.late .dot { border-color: var(--warn); }
+.tl .row1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.tl .row1 b { font-size: 14px; }
+.tl .row1 time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.tl .det { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; padding: 2px 0 14px; min-width: 0; }
+.tl li.current .det .now { color: var(--accent-strong); font-weight: 600; }
+.tl li.current.late .det .now { color: var(--warn); }
+.quote { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; font-style: italic; }
+.booked { background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; color: var(--ink); display: flex; flex-direction: column; gap: 2px; }
+.booked b { font-size: 14px; }
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.checklist li { display: flex; gap: 8px; align-items: center; }
+.checklist .box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--muted); display: grid; place-items: center; flex-shrink: 0; }
+.checklist li.done .box { border: none; color: var(--accent); }
+.delay { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.delay h3 { font-size: 15px !important; }
+.delay p { color: var(--ink); font-size: 14px; }
+.delay .btn.primary { background: var(--danger); border-color: var(--danger); color: #fff; }
+.fixed-q h3 { font-size: 18px !important; }
+/* the movable cat (Option 1) */
+.cat-float { position: absolute; width: 62px; height: 62px; z-index: 20; }
+.cat-btn { width: 62px; height: 62px; border-radius: 31px; border: 3px solid var(--surface); background: var(--accent-soft); font-size: 34px; line-height: 1; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(20, 40, 50, 0.28); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; position: relative; padding: 0; }
+.cat-btn.dragging { cursor: grabbing; box-shadow: 0 10px 26px rgba(20, 40, 50, 0.35); }
+.cat-btn.speaking { animation: bob 0.5s ease-in-out infinite alternate; }
+.cat-btn.speaking::after { content: ""; position: absolute; inset: -8px; border-radius: 40px; border: 3px solid var(--accent); animation: ring 1.4s ease-out infinite; pointer-events: none; }
+.cat-btn .think { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+.cat-say { display: none !important; position: absolute; bottom: 72px; left: 0; width: 236px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(20, 40, 50, 0.18); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.cat-float.flip .cat-say { left: auto; right: 0; }
+.cat-float.below .cat-say { bottom: auto; top: 72px; }
+.cat-say p { margin: 0; max-height: 150px; overflow-y: auto; }
+.cat-say-row { display: flex; gap: 12px; align-items: center; }
+.cat-say-row .link-btn { min-height: 32px; padding: 4px 0; font-size: 13px; }
+.cat-hint { font-size: 11px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .cat-btn.speaking, .cat-btn.speaking::after { animation: none; } }
+
+/* home screen */
+:root { --green: #2E7A4C; --green-soft: #E1F2E7; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --green: #86D3A4; --green-soft: #173323; } }
+:root[data-theme="dark"] { --green: #86D3A4; --green-soft: #173323; }
+.hello h2 { margin: 4px 0 0; font-size: 26px; line-height: 1.2; }
+.hello p { margin: 4px 0 0; color: var(--muted); }
+.report-btn { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 14px 18px 16px; border: none; border-radius: 14px; background: var(--accent); color: var(--accent-ink); text-align: left; flex-shrink: 0; }
+.report-btn .plus { width: 48px; height: 48px; border-radius: 24px; background: var(--surface); color: var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+.report-btn .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.report-btn .txt b { font-size: 18px; }
+.report-btn .txt span { font-size: 13px; opacity: 0.9; }
+.report-btn .chev { color: var(--accent-ink); }
+.sos-row { display: flex; align-items: center; gap: 10px; background: var(--danger-soft); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 12px; padding: 10px 10px 10px 12px; color: var(--danger); font-size: 14px; flex-shrink: 0; }
+.sos-row > span { flex: 1; min-width: 0; }
+.sos-row .btn { background: var(--danger); border-color: var(--danger); color: #fff; min-height: 40px; padding: 0 14px; flex-shrink: 0; }
+.how { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.how li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
+.how .n { width: 28px; height: 28px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.how b { display: block; font-size: 15px; line-height: 1.3; }
+.how .d { font-size: 13px; color: var(--muted); }
+.issue { display: flex; align-items: center; gap: 10px; padding: 10px 0; border: none; border-top: 1px solid var(--line); background: none; text-align: left; width: 100%; }
+.issue:first-of-type { border-top: none; }
+.issue .it { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.issue .it b { font-size: 15px; }
+.issue .it span { font-size: 13px; color: var(--muted); }
+.issue .chev { color: var(--muted); flex-shrink: 0; }
+.pill.done { color: var(--green); background: var(--green-soft); }
+.pill.info { color: var(--accent-strong); background: var(--accent-soft); }
+
 @media (max-width: 480px) {
   .wrap { padding-block: 12px 24px; }
   .phone { max-width: none; flex-basis: 100%; height: calc(100dvh - 24px); border-radius: 18px; }
@@ -244,7 +432,7 @@ input.field { height: 44px; padding: 0 12px; }
 <div class="wrap">
   <header class="top">
     <h1>Prop Agent</h1>
-    <p>Clickable prototype of the tenant repair flow (S1–S4). The agent's chat and diagnosis come from a live AI model; the test controls let a facilitator move the repair along and keep a log.</p>
+    <p>Clickable prototype of the tenant repair flow (S1–S4). The agent's chat and diagnosis come from Claude (Anthropic), and it explains its reasoning: why it asks what it asks, the evidence behind the diagnosis, what it ruled out and a summary of its thinking. The test controls connect the AI, set how much explanation participants see, move the repair along and keep a log.</p>
   </header>
 
   <div class="stage">
@@ -253,26 +441,40 @@ input.field { height: 44px; padding: 0 12px; }
         <button type="button" class="icon-btn" id="backBtn" aria-label="Back" hidden>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
-        <div class="avatar" id="avatar" aria-hidden="true" hidden></div>
-        <div class="ph-title"><span class="t" id="phTitle">Prop Agent</span><span class="s" id="phSub">AI assistant · not a person</span></div>
+        <div class="avatar tile" id="avatar" aria-hidden="true"></div>
+        <div class="ph-title"><span class="t" id="phTitle">Prop Agent</span><span class="s" id="phSub">Report a repair</span></div>
+        <button type="button" class="icon-btn" id="accountBtn" aria-label="Your account" hidden style="margin-left: auto; color: var(--ink)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/><path d="M12 12.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M6.5 18.5a6.5 6.5 0 0 1 11 0"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="historyBtn" aria-label="Repair status" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>
+        </button>
+      </div>
+      <div class="ai-strip" id="aiStrip" hidden>
+        <span class="who" id="stripWho"></span>
+        <button type="button" class="chip-btn" id="personBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg>Talk to a person</button>
       </div>
 
       <section class="view" id="v-start" aria-label="Choose a version">
         <div class="start">
-          <span class="eyebrow">Prop Agent</span>
+          <span class="eyebrow">Prop Agent · Maintenance</span>
           <h2>Something broken in your apartment?</h2>
           <p>Choose an option to start. Each one helps you the same way.</p>
           <div class="options" id="options"></div>
         </div>
       </section>
 
+      <section class="view" id="v-home" aria-label="Home" hidden>
+        <div class="scroll" id="homeBody"></div>
+      </section>
+
       <section class="view" id="v-chat" aria-label="Chat">
         <div class="call" id="call" hidden>
           <div class="call-top">
-            <span class="eyebrow" id="callEyebrow">Voice call · AI</span>
+            <span class="eyebrow" id="callEyebrow">Video call · AI</span>
             <button type="button" class="pill-btn" id="soundBtn" aria-pressed="true">Sound on</button>
           </div>
-          <div class="cat-big" id="catBig" aria-hidden="true">🐱</div>
+          <div class="cat-big" id="catBig" aria-hidden="true" hidden>🧑</div>
           <div class="stage-wrap" id="stageWrap" hidden>
             <div id="humanStage" role="img" aria-label="Animated 3D person who speaks the assistant's replies"></div>
             <div class="stage-msg" id="stageMsg">Loading the face…</div>
@@ -287,35 +489,46 @@ input.field { height: 44px; padding: 0 12px; }
           <div class="tray-note" id="trayNote"></div>
         </div>
         <form class="composer" id="composer">
-          <button type="button" class="icon-btn round" id="attachBtn" aria-label="Add photos">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <button type="button" class="cam-btn" id="attachBtn" aria-label="Take or add a photo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
           </button>
           <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
           <label for="msg" class="sr">Message</label>
-          <input type="text" id="msg" autocomplete="off" placeholder="Describe what's broken…">
-          <button type="submit" class="btn primary" id="sendBtn">Send</button>
+          <input type="text" id="msg" autocomplete="off" placeholder="Describe what's wrong…">
+          <button type="submit" class="send-btn" id="sendBtn" aria-label="Send">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>
+          </button>
         </form>
       </section>
 
       <section class="view" id="v-diag" aria-label="Diagnosis" hidden>
         <div class="scroll" id="diagBody"></div>
-        <div class="actions" id="diagActions"></div>
+        <div class="diag-foot" id="diagActions"></div>
+        <form class="composer" id="askForm">
+          <span class="cam-btn" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg></span>
+          <label for="askMsg" class="sr">Ask about this diagnosis</label>
+          <input type="text" id="askMsg" autocomplete="off" placeholder="Ask about this diagnosis…">
+          <button type="submit" class="send-btn" aria-label="Ask">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>
+          </button>
+        </form>
       </section>
 
       <section class="view" id="v-avail" aria-label="Availability" hidden>
         <div class="scroll">
-          <div class="section-title">Fastest available slots</div>
-          <div id="fastList" style="display: flex; flex-direction: column; gap: 8px"></div>
+          <span class="info-tag" id="availTag"></span>
+          <div class="bubble agent" id="availIntro"></div>
           <div class="card">
-            <div class="row-between"><span class="section-title">Or pick a day</span><span id="calMonth" style="color: var(--muted); font-size: 14px"></span></div>
-            <div class="cal" id="cal"></div>
-            <div id="dayTimes"></div>
+            <h3 class="card-q">When can someone come?</h3>
+            <div class="tgrid" id="tgrid" role="group" aria-label="Times that work for you"></div>
+            <label class="check"><input type="checkbox" id="letIn"><span>They can let themselves in if I'm out<small id="letInSub"></small></span></label>
+            <button type="button" class="btn primary wide" id="shareBtn"></button>
+            <button type="button" class="link-btn center" id="noneBtn">None of these work for me</button>
+            <p class="muted" id="noneNote" hidden>No problem. Write in the notes below when you're usually home, and I'll ask the repair company for other times.</p>
           </div>
-          <div style="display: flex; flex-direction: column; gap: 8px">
-            <label for="notes" class="section-title">Notes for the handyman</label>
+          <div class="card">
+            <label for="notes" class="section-title">Notes for the repair company</label>
             <textarea id="notes" class="field" rows="3" placeholder="e.g. pets at home, broken buzzer, which floor"></textarea>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 10px">
             <span class="section-title" id="contactLabel">How should we reach you?</span>
             <div class="contact-row">
               <input type="radio" id="viaTel" name="contact" value="phone" checked>
@@ -329,18 +542,29 @@ input.field { height: 44px; padding: 0 12px; }
             </div>
           </div>
         </div>
-        <div class="footer" id="availFooter"></div>
       </section>
 
       <section class="view" id="v-status" aria-label="Repair status" hidden>
         <div class="scroll" id="statusBody"></div>
         <div class="footer">
           <div class="row">
-            <button type="button" class="btn" id="toChatBtn">Chat with Prop Agent</button>
-            <button type="button" class="btn primary" id="contactBtn">Contact landlord</button>
+            <button type="button" class="btn" id="toChatBtn">Open chat</button>
+            <button type="button" class="btn primary" id="contactBtn">Contact Henk</button>
           </div>
         </div>
       </section>
+
+      <div class="cat-float" id="catFloat" hidden>
+        <div class="cat-say" id="catSay" hidden>
+          <p id="catCaption" aria-live="polite"></p>
+          <div class="cat-say-row">
+            <button type="button" class="link-btn" id="catReplay">Say it again</button>
+            <button type="button" class="link-btn" id="catSound" aria-pressed="true">Sound on</button>
+          </div>
+          <span class="cat-hint">Drag me anywhere. Tap me to hear it again.</span>
+        </div>
+        <button type="button" class="cat-btn" id="catBtn" aria-label="Cat assistant. Drag to move, or use the arrow keys. Press to hear the last message again."><span aria-hidden="true">🐱</span></button>
+      </div>
     </div>
 
     <aside class="panel" aria-label="Test controls">
@@ -350,10 +574,44 @@ input.field { height: 44px; padding: 0 12px; }
       </div>
       <div class="ai-status" id="aiStatus"><span class="ai-dot"></span><span id="aiText">Connecting to the AI…</span></div>
       <p id="variantText">Version: not chosen yet</p>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h3>Anthropic AI</h3>
+        <p>Paste an Anthropic API key to get live answers from Claude. The key is kept in this browser only.</p>
+        <div class="field-row"><label for="apiKey">API key</label><input type="password" id="apiKey" class="field" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"></div>
+        <div class="grid2">
+          <div class="field-row"><label for="modelSel">Model</label>
+            <select id="modelSel" class="field">
+              <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
+              <option value="claude-opus-5-5">Claude Opus 5.5</option>
+              <option value="claude-haiku-5-5">Claude Haiku 5.5</option>
+            </select></div>
+          <div class="field-row"><label for="effortSel">Thinking effort</label>
+            <select id="effortSel" class="field">
+              <option value="low">Low (fastest)</option>
+              <option value="medium">Medium</option>
+              <option value="high">High (slowest)</option>
+            </select></div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn primary" id="connectBtn">Connect</button>
+          <button type="button" class="btn plain" id="forgetBtn">Forget key</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h3>Explanations (XAI)</h3>
+        <p>How much of the AI's reasoning the participant sees. Works with every version.</p>
+        <div class="seg three" id="xaiSeg" role="group" aria-label="Explanation level">
+          <button type="button" data-xai="off">Off</button>
+          <button type="button" data-xai="simple">Simple</button>
+          <button type="button" data-xai="full">Full</button>
+        </div>
+        <p id="xaiText"></p>
+      </div>
       <div style="display: flex; flex-direction: column; gap: 6px">
         <h3>Jump to screen</h3>
         <div class="seg" id="jump">
-          <button type="button" data-view="start" style="grid-column: 1 / -1">Start · Choose an option</button>
+          <button type="button" data-view="start">Start · Choose an option</button>
+          <button type="button" data-view="home">S0 · Home</button>
           <button type="button" data-view="chat">S1 · Chat</button>
           <button type="button" data-view="diag">S2 · Diagnosis</button>
           <button type="button" data-view="avail">S3 · Availability</button>
@@ -365,6 +623,7 @@ input.field { height: 44px; padding: 0 12px; }
         <p id="stageText"></p>
         <div class="row">
           <button type="button" class="btn primary" id="advanceBtn">Advance repair status</button>
+          <button type="button" class="btn plain" id="delayBtn" aria-pressed="false">Show delay warning</button>
           <button type="button" class="btn plain" id="resetBtn">New session</button>
         </div>
       </div>
@@ -412,29 +671,64 @@ input.field { height: 44px; padding: 0 12px; }
   };
 
   // ---------- the agent's instructions ----------
-  const RULES = `You are "Prop Agent", an AI maintenance assistant in a university usability-test prototype. You chat with a tenant of a student residence in the Netherlands who reports something broken in their apartment.
+  const RULES = `You are "Prop Agent", the AI maintenance assistant of a small residential property company that runs with no staff: you handle repair reports from start to finish. The owner and landlord, Henk Bakker, approves repairs and decides who pays; he can see this chat. You chat with Sam, a tenant at Kastanjelaan 12, Apt 14, in the Netherlands, who reports something broken. This is a university usability-test prototype.
 
 How to behave:
 - Write plain, calm English, short: at most 3 sentences per message. Ask at most one question per message.
 - You are an AI, not a person. Never pretend otherwise.
+- Ask at most 3 questions before you diagnose.
+- With every question, offer up to 3 short answers the tenant can tap ("quickReplies", at most 5 words each), or [] if none fit.
 - First make sure you understand the problem. If the description is vague and there is no photo, ask for a photo and a short description before diagnosing.
 - When you have enough to go on, give a diagnosis: the most likely problem, an honest confidence from 0 to 100, and the evidence in the photos or description it rests on. Below 70, list the likely alternatives and say what extra information would settle it.
 - Set "urgent": true when there is a risk of harm or fast damage: active flooding, water near sockets or electrics, a gas smell, sparks or a burning smell, no heating in freezing weather, or a front door that cannot be locked. Then tell the tenant to call the emergency repair line now.
-- Suggest who is likely responsible for the repair under Dutch tenancy law: the landlord must remedy defects (Art. 7:206 BW); the tenant pays for minor repairs (Art. 7:217 BW and the Besluit kleine herstellingen), meaning small, cheap everyday repairs, and for damage the tenant caused. If it is not clear, use "unclear". This is only a suggestion: the landlord makes the decision, and the tenant can ask for a person.
+- Suggest who is likely responsible for the repair under Dutch tenancy law: the landlord must remedy defects (Art. 7:206 BW); the tenant pays for minor repairs (Art. 7:217 BW and the Besluit kleine herstellingen), meaning small, cheap everyday repairs, and for damage the tenant caused. If it is not clear, use "unclear". This is only a suggestion: Henk makes the decision, and the tenant can ask to talk to him.
 - Give one practical, safe quick tip the tenant can do now, or an empty string if there is none.
 
-Reply with only one JSON object, no other text, in exactly this shape:
-{"message": string, "stage": "ask" | "diagnosis", "urgent": boolean, "diagnosis": null | {"problem": string, "confidence": number, "evidence": string, "alternatives": string[], "responsibility": "landlord" | "tenant" | "unclear", "responsibilityReason": string, "rule": string, "quickTip": string}}
-"message" is what you say to the tenant in the chat. Use "stage": "ask" with "diagnosis": null while you still need information.`;
+Explain yourself so the tenant can understand and check your answer (this is an explainable-AI study). Write every explanation in plain words for the tenant. Base it only on what the tenant told you, what the photos actually show, general building knowledge and the tenancy rules above. Never invent details you were not given, and say so when you cannot see something.
 
-  const GREETING = "Hi, I'm Prop Agent, an AI assistant, not a person. Tell me what's broken and add a photo if you can.";
+Reply with only one JSON object, no other text and no code fences, in exactly this shape:
+{"message": string, "quickReplies": string[], "whyThis": string, "stage": "ask" | "diagnosis", "urgent": boolean, "diagnosis": null | {"problem": string, "confidence": number, "evidence": string, "alternatives": string[], "responsibility": "landlord" | "tenant" | "unclear", "responsibilityReason": string, "rule": string, "quickTip": string, "explanation": {"steps": [{"title": string, "detail": string}], "factors": [{"label": string, "direction": "for" | "against", "weight": 1 | 2 | 3, "source": "photo" | "description" | "rule" | "knowledge"}], "ruledOut": [{"option": string, "why": string}], "wouldChange": string[], "confidenceReason": string, "limits": string}}}
+"message" is what you say to the tenant in the chat. Use "stage": "ask" with "diagnosis": null while you still need information.
+"whyThis" is one short sentence telling the tenant why you are saying or asking this now.
+In "explanation": "steps" are 3 to 5 short steps showing how you got from what you saw to the diagnosis and to who pays; "factors" are 2 to 6 pieces of evidence for or against the diagnosis, with weight 3 for strong and 1 for weak; "ruledOut" are other causes you considered and why you rejected them; "wouldChange" are 1 to 3 things that, if true, would change your answer; "confidenceReason" says in one sentence why your confidence is this number; "limits" says what you cannot know from a chat and photos.`;
 
-  // ---------- the three versions (only how the agent looks changes; the AI and its wording are the same) ----------
+  const GREETING = "Hi Sam, I'm Prop Agent, the maintenance assistant for your building. I'm an AI, not a person. Your landlord, Henk Bakker, can see this chat.\n\nWhat's wrong? Tap one, or tell me in your own words.";
+  const GREETING_WHY = "I say up front that I'm an AI so you know you're not chatting with a person, and that Henk can read along, so you know who sees what you write.";
+  const LANDLORD = "Henk", ADDRESS = "Kastanjelaan 12 · Apt 14";
+  const THINK_NOTE = "A summary of the AI's reasoning, written by the model itself. It can be incomplete or wrong, so your landlord still decides.";
+
+  // ---------- the four versions (only how the agent looks changes; the AI and its wording are the same) ----------
   const VARIANTS = {
-    cat: { n: 1, name: "Option 1 · Cat", title: "Cat assistant", desc: "Chat with a friendly cat", face: "🐱" },
-    person: { n: 2, name: "Option 2 · Person", title: "Person assistant", desc: "Chat with an assistant shown as a person", face: "🧑" },
-    text: { n: 3, name: "Option 3 · Text only", title: "Text only", desc: "Plain text messages, no picture", face: null },
-    human: { n: 4, name: "Option 4 · Talking person (3D)", title: "Talking person", desc: "Talk with an animated 3D person", face: "🧑" }
+    person: { n: 1, name: "Option 1 · Person", title: "Person assistant", desc: "Chat with an assistant shown as a person", face: "🧑" },
+    text: { n: 2, name: "Option 2 · Text only", title: "Text only", desc: "Plain text messages, no picture", face: null },
+    human: { n: 3, name: "Option 3 · Talking person (3D)", title: "Talking person", desc: "Talk with an animated 3D person", face: "🧑" }
+  };
+  // small line icons
+  function ico(d, size, fill) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("width", size || 18); s.setAttribute("height", size || 18); s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", fill ? "currentColor" : "none"); s.setAttribute("stroke", fill ? "none" : "currentColor");
+    s.setAttribute("stroke-width", "2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true");
+    for (const part of [].concat(d)) { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", part); s.append(p); }
+    return s;
+  }
+  const I = {
+    drop: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
+    flame: "M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .5 2 1.5 3 2.5 3 0-3-1-5 0-8z",
+    bolt: "M13 2L4 14h7l-1 8 9-12h-7l1-8z",
+    dots: "M5 12h.01M12 12h.01M19 12h.01",
+    cam: ["M4 8h3l2-3h6l2 3h3v11H4z", "M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"],
+    phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z",
+    wrench: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z",
+    person: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0"],
+    clock: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 7v5l3 2"],
+    plus: "M12 6v12M6 12h12",
+    check: "M5 12l5 5 9-10",
+    x: "M6 6l12 12M18 6L6 18",
+    flag: ["M5 21V4", "M5 4h11l-2 4 2 4H5"],
+    cal: ["M4 6h16v15H4z", "M4 10h16M8 3v4M16 3v4"],
+    bot: ["M5 9h14v10H5z", "M12 5v4", "M9 14h.01M15 14h.01", "M2 13v2M22 13v2"],
+    warn: ["M12 3L2 20h20L12 3z", "M12 10v4", "M12 17h.01"]
   };
   function agentWrap(el) {
     const v = VARIANTS[S.variant];
@@ -460,10 +754,77 @@ Reply with only one JSON object, no other text, in exactly this shape:
   function choose(key) {
     S.variant = key;
     log("chose version", VARIANTS[key].name);
-    go("chat");
-    if (key === "cat") speak(GREETING);
-    if (key === "human") loadHuman().then(() => { if (S.variant === "human" && S.view === "chat" && S.msgs.length === 1) speak(GREETING); });
+    go("home");
+    if (key === "cat") speak(HOME_SAY);
+    if (key === "human") loadHuman();
   }
+  const HOME_SAY = "Hi Sam! Something broken in your flat? Tap Report a problem and I'll help you sort it.";
+  function startReport() {
+    log("tapped", "Report a problem");
+    go("chat");
+    if (!S.greeted && S.msgs.length === 1) {
+      S.greeted = true;
+      if (S.variant === "cat") speak(GREETING);
+      if (S.variant === "human") loadHuman().then(() => { if (S.variant === "human" && S.view === "chat") speak(GREETING); });
+    }
+  }
+
+  // ---------- S0 home ----------
+  const PAST = [
+    { id: "doorbell", t: "Doorbell not working", sub: "Fixed 12 Oct · Henk paid", pill: ["Pending", "warn"] },
+    { id: "tap", t: "Dripping kitchen tap", sub: "Fixed 3 Sep · you fixed it yourself", pill: ["Fixed", "done"] }
+  ];
+  function renderHome() {
+    const d = S.diag;
+    const issues = [];
+    if (S.reportedAt) {
+      const fixed = S.stage >= 6;
+      issues.push({ id: "current", t: d ? d.problem : "Your new report", sub: "Reported " + fmtDay(S.reportedAt) + (fixed ? " · fixed" : S.stage > 2 ? " · Henk approved" : " · with Henk"), pill: fixed ? ["Fixed", "done"] : ["In progress", "info"] });
+    }
+    issues.push(...PAST);
+    const openN = issues.filter((i) => i.pill[0] !== "Fixed").length;
+    $("homeBody").replaceChildren(
+      h("div", { class: "hello" }, h("h2", { text: "Hi Sam" }), h("p", { text: "Something broken in your flat? Let's get it sorted." })),
+      h("button", { type: "button", class: "report-btn", onclick: startReport },
+        h("span", { class: "plus" }, ico(I.plus, 26)),
+        h("span", { class: "txt" }, h("b", { text: S.reportedAt && S.stage < 6 ? "Continue your report" : "Report a problem" }), h("span", { text: "About 2 minutes. A photo helps." })),
+        svgChev()),
+      h("div", { class: "sos-row" },
+        ico(I.warn, 20),
+        h("span", {}, "Water pouring in, a gas smell or sparks?", S.homeSos ? h("b", { class: "num", style: "display: block; font-size: 16px; margin-top: 2px", text: "[EMERGENCY NUMBER]" }) : null),
+        h("button", { type: "button", class: "btn", onclick: () => { S.homeSos = !S.homeSos; if (S.homeSos) log("opened", "emergency line (home)"); renderHome(); } }, ico(I.phone, 16), S.homeSos ? "Hide" : "Call now")),
+      h("div", { class: "card" },
+        h("span", { class: "eyebrow", text: "How this works" }),
+        h("ol", { class: "how" }, [
+          ["You describe it, I suggest what's wrong", "I'm an AI, so I show my reasoning for you to check."],
+          ["Henk decides who pays", "You see why, and you can contest it."],
+          ["I book the repair and keep you posted", "Every step shows up here, with times."]
+        ].map(([t, dd], i) => h("li", {}, h("span", { class: "n", text: String(i + 1) }), h("div", {}, h("b", { text: t }), h("span", { class: "d", text: dd })))))),
+      h("div", { class: "card", style: "gap: 4px" },
+        h("div", { class: "row-between" }, h("span", { class: "eyebrow", text: "Your issues" }), h("span", { class: "muted", style: "font-size: 12px", text: openN + " open issue" + (openN === 1 ? "" : "s") })),
+        issues.map((it) => h("button", { type: "button", class: "issue", onclick: () => {
+            log("opened issue", it.t);
+            if (it.id === "current") go("status");
+            else { S.issueOpen = S.issueOpen === it.id ? null : it.id; renderHome(); }
+          } },
+          h("span", { class: "it" }, h("b", { text: it.t }), h("span", { text: it.sub }),
+            S.issueOpen === it.id ? h("span", { text: it.pill[0] === "Fixed" ? "Closed. Nothing more to do." : "Waiting for Henk to close this case." }) : null),
+          h("span", { class: "pill " + it.pill[1], text: it.pill[0] }),
+          svgChev())))
+    );
+  }
+  $("accountBtn").addEventListener("click", () => log("tapped", "account"));
+  // "Talk to a person": in this company that person is the landlord, Henk.
+  function talkToPerson(where) {
+    log("asked for a person", where);
+    if (!S.personAsked) {
+      S.personAsked = true;
+      S.msgs.push({ role: "agent", text: "I've let Henk know you'd like to talk to him. He usually replies within [RESPONSE TIME]. You can keep chatting with me in the meantime.", why: "You asked for a person. I run the repairs, but Henk owns the building and makes the decisions, so he can always step in." });
+    }
+    if (S.view === "chat") renderChat(); else go("chat");
+  }
+  $("personBtn").addEventListener("click", () => talkToPerson(VIEWS[S.view]));
+  $("historyBtn").addEventListener("click", () => go("status"));
 
   // ---------- 3D talking person (Option 4) ----------
   let head = null, headState = "idle", headPromise = null; // idle | loading | ready | failed
@@ -518,7 +879,11 @@ Reply with only one JSON object, no other text, in exactly this shape:
       return vs.find((v) => /en[-_]GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
     } catch (e) { return null; }
   }
-  function setSpeaking(b) { voice.speaking = b; renderCall(); }
+  function setSpeaking(b) {
+    voice.speaking = b;
+    if (S.variant === "cat") { clearTimeout(cat.hideT); if (!b) cat.hideT = setTimeout(() => { cat.open = false; renderCat(); }, 6000); }
+    renderCall();
+  }
   function stopVoice() {
     try { if (voice.supported) window.speechSynthesis.cancel(); } catch (e) {}
     try { if (head) head.stopSpeaking(); } catch (e) {}
@@ -526,7 +891,10 @@ Reply with only one JSON object, no other text, in exactly this shape:
   }
   function speak(text) {
     if (!text || (S.variant !== "cat" && S.variant !== "human")) return;
-    S.caption = text; renderCall();
+    S.caption = text;
+    if (S.variant === "cat") { cat.open = true; clearTimeout(cat.hideT); const ms = 5000 + text.length * 55;
+      cat.hideT = setTimeout(() => { if (!voice.speaking) { cat.open = false; renderCat(); } else cat.hideT = setTimeout(() => { cat.open = false; renderCat(); }, ms); }, ms); }
+    renderCall();
     const spoken = text.replace(/\[[A-Z ]+\]/g, "the number on your screen");
     const human = S.variant === "human";
     if (!voice.supported || !voice.on) { if (human) startLips(spoken); return; }
@@ -543,18 +911,15 @@ Reply with only one JSON object, no other text, in exactly this shape:
     } catch (e) { setSpeaking(false); if (human) startLips(spoken); }
   }
   function renderCall() {
-    const vr = S.variant;
-    const on = (vr === "cat" || vr === "human") && S.view === "chat";
+    renderCat();
+    const on = S.variant === "human" && S.view === "chat";
     $("call").hidden = !on;
     if (!on) return;
-    const showStage = vr === "human" && headState !== "failed";
+    const showStage = headState !== "failed";
     $("stageWrap").hidden = !showStage;
     $("catBig").hidden = showStage;
-    $("catBig").textContent = vr === "cat" ? "🐱" : "🧑";
-    $("stageMsg").hidden = !(vr === "human" && headState === "loading");
-    $("callEyebrow").textContent = vr === "cat" ? "Voice call · AI" : "Video call · AI";
-    $("catBig").classList.toggle("speaking", voice.speaking);
-    $("callStatus").textContent = vr === "human" && headState === "loading" ? "Connecting…" : S.busy ? "Thinking…" : voice.speaking ? "Speaking…" : "Your turn. Type your answer below.";
+    $("stageMsg").hidden = headState !== "loading";
+    $("callStatus").textContent = headState === "loading" ? "Connecting…" : S.busy ? "Thinking…" : voice.speaking ? "Speaking…" : "Your turn. Type your answer below.";
     $("caption").textContent = S.caption || "";
     const sb = $("soundBtn");
     sb.textContent = !voice.supported ? "No sound on this device" : voice.on ? "Sound on" : "Sound off";
@@ -562,48 +927,151 @@ Reply with only one JSON object, no other text, in exactly this shape:
     sb.disabled = !voice.supported;
     $("replayBtn").hidden = !voice.supported || !voice.on || !S.caption || voice.speaking;
   }
-  $("soundBtn").addEventListener("click", () => {
+  function toggleSound() {
     voice.on = !voice.on;
     if (!voice.on) stopVoice();
     log("sound", voice.on ? "on" : "off");
     renderCall();
-  });
+  }
+  $("soundBtn").addEventListener("click", toggleSound);
   $("replayBtn").addEventListener("click", () => { log("replayed", "last line"); speak(S.caption); });
 
-  // ---------- availability data (next two weeks, weekdays only) ----------
-  const TIMES = [["13:00", "14:30"], ["09:00", "11:00"], ["10:00", "15:30"], ["09:30"], ["13:00", "16:00"]];
+  // ---------- the movable cat (Option 1): it floats over every screen and can be dragged anywhere ----------
+  const cat = { x: null, y: null, drag: null, moved: false, hideT: null, open: false };
+  const CAT = 62;
+  function placeCat() {
+    const ph = $("phone"), f = $("catFloat");
+    const W = ph.clientWidth, H = ph.clientHeight;
+    if (!W || !H) return;
+    if (cat.x == null) { cat.x = W - CAT - 14; cat.y = H - CAT - 140; }
+    cat.x = Math.max(6, Math.min(W - CAT - 6, cat.x));
+    cat.y = Math.max(124, Math.min(H - CAT - 80, cat.y));
+    f.style.left = cat.x + "px"; f.style.top = cat.y + "px";
+    f.classList.toggle("flip", cat.x + CAT / 2 > W / 2);
+    f.classList.toggle("below", cat.y < 230);
+  }
+  function renderCat() {
+    const f = $("catFloat");
+    const on = S.variant === "cat" && S.view !== "start";
+    f.hidden = !on;
+    if (!on) return;
+    placeCat();
+    const btn = $("catBtn");
+    btn.classList.toggle("speaking", voice.speaking);
+    let badge = btn.querySelector(".think");
+    if (S.busy && !badge) btn.append(h("span", { class: "think", "aria-hidden": "true", text: "…" }));
+    if (!S.busy && badge) badge.remove();
+    const say = S.busy ? "Hmm, let me think about that…" : S.caption;
+    $("catSay").hidden = !(say && (S.busy || voice.speaking || cat.open));
+    $("catCaption").textContent = say || "";
+    $("catReplay").hidden = S.busy || !voice.supported || !voice.on || !S.caption || voice.speaking;
+    const sb = $("catSound");
+    sb.hidden = S.busy;
+    sb.textContent = !voice.supported ? "No sound here" : voice.on ? "Sound on" : "Sound off";
+    sb.setAttribute("aria-pressed", voice.supported && voice.on ? "true" : "false");
+    sb.disabled = !voice.supported;
+  }
+  (function () {
+    const btn = $("catBtn");
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      cat.drag = { sx: e.clientX, sy: e.clientY, x: cat.x, y: cat.y };
+      cat.moved = false;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    btn.addEventListener("pointermove", (e) => {
+      if (!cat.drag) return;
+      const dx = e.clientX - cat.drag.sx, dy = e.clientY - cat.drag.sy;
+      if (!cat.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      cat.moved = true; btn.classList.add("dragging");
+      cat.x = cat.drag.x + dx; cat.y = cat.drag.y + dy; placeCat();
+    });
+    const end = () => {
+      if (!cat.drag) return;
+      cat.drag = null; btn.classList.remove("dragging");
+      if (cat.moved) log("moved the cat", Math.round(cat.x) + ", " + Math.round(cat.y));
+    };
+    btn.addEventListener("pointerup", end);
+    btn.addEventListener("pointercancel", end);
+    btn.addEventListener("click", () => {
+      if (cat.moved) { cat.moved = false; return; }
+      if (voice.speaking) { stopVoice(); cat.open = true; renderCat(); return; }
+      if (!S.caption) return;
+      log("tapped the cat", "replay");
+      speak(S.caption);
+    });
+    const keyMove = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { cat.open = false; renderCat(); return; }
+      const m = keyMove[e.key];
+      if (!m) return;
+      e.preventDefault();
+      cat.x += m[0]; cat.y += m[1]; placeCat();
+    });
+    btn.addEventListener("keyup", (e) => { if (keyMove[e.key]) log("moved the cat", Math.round(cat.x) + ", " + Math.round(cat.y) + " (keys)"); });
+    $("catReplay").addEventListener("click", () => { log("replayed", "last line (cat)"); speak(S.caption); });
+    $("catSound").addEventListener("click", toggleSound);
+    window.addEventListener("resize", () => { if (!$("catFloat").hidden) placeCat(); });
+  })();
+
+  // ---------- availability data: the next three working days, in three parts of the day ----------
+  const PARTS = [["morning", "Morning", "8:00–12:00"], ["afternoon", "Afternoon", "12:00–17:00"], ["evening", "Evening", "17:00–20:00"]];
   const DAYS = (function () {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-    const out = []; let n = 0;
-    for (let i = 0; i < 14; i++) {
-      const d = new Date(monday); d.setDate(monday.getDate() + i);
-      const wk = d.getDay();
-      const avail = d > today && wk !== 0 && wk !== 6;
-      out.push({ date: d, key: d.toISOString().slice(0, 10), avail: avail, times: avail ? TIMES[(n++) % TIMES.length] : [] });
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const out = [];
+    while (out.length < 3) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6) out.push({ date: new Date(d), key: d.toISOString().slice(0, 10) });
     }
     return out;
   })();
-  const slotLabel = (id) => { if (!id) return ""; const [key, t] = id.split("|"); const d = DAYS.find((x) => x.key === key); return d ? fmtDay(d.date) + " · " + t : t; };
-  const FASTEST = DAYS.filter((d) => d.avail).flatMap((d) => d.times.map((t) => d.key + "|" + t)).slice(0, 3);
+  const shortDay = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+  const slotLabel = (id) => {
+    if (!id) return "";
+    const [key, part] = id.split("|");
+    const d = DAYS.find((x) => x.key === key), p = PARTS.find((x) => x[0] === part);
+    return (d ? fmtDay(d.date) : key) + ", " + (p ? p[2] : part);
+  };
 
   // ---------- state ----------
   let S;
   function freshState() {
     return {
-      view: "start", variant: null, caption: "", msgs: [{ role: "agent", text: GREETING }],
+      view: "start", variant: null, caption: "", msgs: [{ role: "agent", text: GREETING, why: GREETING_WHY }],
       turns: [{ role: "assistant", content: JSON.stringify({ message: GREETING, stage: "ask", urgent: false, diagnosis: null }) }],
-      images: [], pending: [], busy: false, ctl: null, diag: null, reportedAt: null,
+      images: [], pending: [], busy: false, ctl: null, diag: null, reportedAt: null, liveThought: "", explainOpen: null,
       tipOpen: false, personAsked: false, emergencyOpen: false, rating: null,
-      slot: null, day: null, stage: 2, cancelled: false, cancelAsk: false, contactOpen: false,
+      slots: [], shared: false, letIn: false, noneWork: false, stage: 2, cancelled: false, cancelAsk: false, contactOpen: false,
+      sosOpen: false, disagree: false, contested: false, notFixed: false, delay: false,
       t0: Date.now(), log: []
     };
   }
   S = freshState();
 
+  // ---------- facilitator settings (kept in this browser) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("propagent." + k); return v == null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { if (v == null || v === "") localStorage.removeItem("propagent." + k); else localStorage.setItem("propagent." + k, v); } catch (e) { /* storage blocked */ } }
+  };
+  const MODELS = { "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-opus-5-5": "Claude Opus 5.5", "claude-haiku-5-5": "Claude Haiku 5.5" };
+  const EFFORTS = ["low", "medium", "high"];
+  const XAI_LEVELS = ["off", "simple", "full"];
+  const CFG = {
+    key: store.get("key", ""),
+    model: MODELS[store.get("model", "")] ? store.get("model", "") : "claude-sonnet-5-5",
+    effort: EFFORTS.includes(store.get("effort", "")) ? store.get("effort", "") : "medium",
+    xai: XAI_LEVELS.includes(store.get("xai", "")) ? store.get("xai", "") : "full"
+  };
+  let keyState = CFG.key ? "unchecked" : "none"; // none | unchecked | checking | ok | bad | unreachable
+
   // ---------- AI connection ----------
-  let mode = "checking"; // live | scripted | checking
-  let limits = null;
+  // Order: 1) Anthropic API with the facilitator's key, 2) Claude-hosted sampling (window.claude), 3) scripted answers.
+  let mode = "checking"; // api | live | scripted | checking
+  let limits = null, claudeSession = null, claudeChecked = false;
+  function updateMode() {
+    mode = CFG.key ? "api" : claudeSession ? "live" : claudeChecked ? "scripted" : "checking";
+    renderPanel(); renderTray();
+  }
   const ready = (async function () {
     try {
       if (!window.claude || typeof window.claude.use !== "function") return null;
@@ -612,7 +1080,143 @@ Reply with only one JSON object, no other text, in exactly this shape:
       try { limits = await s.limits(); } catch (e) { limits = null; }
       return s;
     } catch (e) { return null; }
-  })().then(function (s) { mode = s ? "live" : "scripted"; renderPanel(); renderTray(); return s; });
+  })().then(function (s) { claudeSession = s; claudeChecked = true; updateMode(); return s; });
+
+  // --- Anthropic Messages API, called straight from the browser ---
+  const API = "https://api.anthropic.com/v1/";
+  function apiHeaders() {
+    return {
+      "x-api-key": CFG.key,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+      "anthropic-dangerous-direct-browser-access": "true"
+    };
+  }
+  function apiError(status, body) {
+    const t = (body && body.error && body.error.type) || "";
+    const msg = (body && body.error && body.error.message) || "";
+    if (status === 401 || status === 403 || t === "authentication_error" || t === "permission_error") return { code: "bad_key", detail: msg };
+    if (status === 429 || t === "rate_limit_error") return { code: "rate_limited", detail: msg };
+    if (status === 529 || status >= 500 || t === "overloaded_error" || t === "api_error") return { code: "overloaded", detail: msg };
+    if (status === 413 || /prompt is too long|too large|context window/i.test(msg)) return { code: "prompt_too_large", detail: msg };
+    if (/image/i.test(msg)) return { code: "image_rejected", detail: msg };
+    return { code: "api_error", detail: (status ? status + " " : "") + msg };
+  }
+  async function checkKey() {
+    if (!CFG.key) { keyState = "none"; renderPanel(); return; }
+    keyState = "checking"; renderPanel();
+    try {
+      const r = await fetch(API + "models?limit=1", { headers: apiHeaders() });
+      if (r.ok) keyState = "ok";
+      else { const b = await r.json().catch(() => null); keyState = apiError(r.status, b).code === "bad_key" ? "bad" : "ok"; }
+    } catch (e) { keyState = "unreachable"; }
+    log("AI key check", keyState === "ok" ? "key works" : keyState === "bad" ? "key rejected" : "couldn't reach Anthropic");
+    renderPanel();
+  }
+  function apiMessages() {
+    // The API wants the conversation to start with the user, so the opened chat counts as the first user turn.
+    const out = [{ role: "user", content: [{ type: "text", text: "(The tenant opened the chat.)" }] }];
+    for (const t of S.turns) {
+      const blocks = [];
+      if (t.role === "user" && t.imgs) for (const im of t.imgs) if (im && im.b64) blocks.push({ type: "image", source: { type: "base64", media_type: im.mime, data: im.b64 } });
+      blocks.push({ type: "text", text: t.content });
+      const last = out[out.length - 1];
+      if (last.role === t.role) last.content.push(...blocks); else out.push({ role: t.role, content: blocks });
+    }
+    return out;
+  }
+  function parseJSON(text) {
+    const t = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+    const a = t.indexOf("{"), b = t.lastIndexOf("}");
+    if (a < 0 || b <= a) throw { code: "invalid_json", detail: t.slice(0, 120) };
+    try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { throw { code: "invalid_json", detail: t.slice(0, 120) }; }
+  }
+  async function callAnthropic(onThought) {
+    const body = {
+      model: CFG.model,
+      max_tokens: 16000,
+      stream: true,
+      system: RULES,
+      thinking: { type: "adaptive", display: "summarized" }, // ask for the readable summary of Claude's thinking
+      output_config: { effort: CFG.effort },
+      messages: apiMessages()
+    };
+    let r;
+    try {
+      r = await fetch(API + "messages", { method: "POST", headers: apiHeaders(), body: JSON.stringify(body), signal: S.ctl.signal });
+    } catch (e) {
+      throw e && e.name === "AbortError" ? { code: "cancelled" } : { code: "network", detail: String((e && e.message) || e) };
+    }
+    if (!r.ok) { const b = await r.json().catch(() => null); throw apiError(r.status, b); }
+    let thinking = "", text = "", stop = "", buf = "";
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+          const data = chunk.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
+          if (!data) continue;
+          let ev; try { ev = JSON.parse(data); } catch (e) { continue; }
+          if (ev.type === "content_block_start" && ev.content_block && ev.content_block.type === "thinking" && thinking) thinking += "\n\n";
+          else if (ev.type === "content_block_delta" && ev.delta) {
+            if (ev.delta.type === "thinking_delta" && ev.delta.thinking) { thinking += ev.delta.thinking; if (onThought) onThought(thinking); }
+            else if (ev.delta.type === "text_delta") text += ev.delta.text || "";
+          }
+          else if (ev.type === "message_delta" && ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason;
+          else if (ev.type === "error") throw apiError(0, ev);
+        }
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") throw { code: "cancelled" };
+      throw e && e.code ? e : { code: "network", detail: String((e && e.message) || e) };
+    }
+    if (stop === "refusal") throw { code: "refused" };
+    if (stop === "max_tokens" && !text) throw { code: "api_error", detail: "ran out of tokens while thinking" };
+    return { out: normalize(parseJSON(text)), thinking: thinking.trim() };
+  }
+
+  // --- photos are scaled down and turned into base64 so Claude can see them ---
+  function prepImage(p) {
+    p.ready = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const max = 1568, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          p.mime = "image/jpeg"; p.b64 = c.toDataURL("image/jpeg", 0.85).split(",")[1];
+        } catch (e) { p.b64 = null; }
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = p.url;
+    });
+  }
+
+  const arr = (x) => (Array.isArray(x) ? x : []);
+  function normExplanation(ex) {
+    ex = ex && typeof ex === "object" ? ex : {};
+    return {
+      steps: arr(ex.steps).map((s) => ({ title: String((s && s.title) || ""), detail: String((s && s.detail) || "") })).filter((s) => s.title || s.detail).slice(0, 6),
+      factors: arr(ex.factors).map((f) => ({
+        label: String((f && f.label) || ""),
+        direction: f && f.direction === "against" ? "against" : "for",
+        weight: Math.max(1, Math.min(3, Math.round(Number(f && f.weight) || 1))),
+        source: ["photo", "description", "rule", "knowledge"].includes(f && f.source) ? f.source : "knowledge"
+      })).filter((f) => f.label).slice(0, 6),
+      ruledOut: arr(ex.ruledOut).map((r) => ({ option: String((r && r.option) || ""), why: String((r && r.why) || "") })).filter((r) => r.option).slice(0, 4),
+      wouldChange: arr(ex.wouldChange).map(String).filter(Boolean).slice(0, 3),
+      confidenceReason: String(ex.confidenceReason || ""),
+      limits: String(ex.limits || "")
+    };
+  }
 
   function normalize(o) {
     if (!o || typeof o !== "object" || Array.isArray(o)) throw { code: "invalid_json" };
@@ -626,10 +1230,13 @@ Reply with only one JSON object, no other text, in exactly this shape:
       responsibility: resp,
       responsibilityReason: String(d.responsibilityReason || ""),
       rule: String(d.rule || ""),
-      quickTip: String(d.quickTip || "")
+      quickTip: String(d.quickTip || ""),
+      explanation: normExplanation(d.explanation)
     } : null;
     return {
       message: String(o.message || "").trim() || (diag ? "Here's what I think is wrong." : "Could you tell me a bit more?"),
+      whyThis: String(o.whyThis || "").trim(),
+      quickReplies: arr(o.quickReplies).map((x) => String(x).trim()).filter(Boolean).slice(0, 3),
       stage: diag && o.stage !== "ask" ? "diagnosis" : "ask",
       urgent: !!o.urgent,
       diagnosis: diag
@@ -639,42 +1246,90 @@ Reply with only one JSON object, no other text, in exactly this shape:
   function scripted() {
     const userTurns = S.turns.filter((t) => t.role === "user").length;
     if (userTurns < 2 && !S.images.length) {
-      return { message: "Thanks. Could you send a photo or two and describe what looks broken?", stage: "ask", urgent: false, diagnosis: null };
+      return {
+        thinking: "The tenant says something is broken, but there's no photo yet, and the description alone doesn't tell me which part failed or how bad it is. If I guess now, my confidence would be low and the landlord would get a weak report.\n\nNothing they wrote points to danger (no flooding near sockets, gas smell or sparks), so this isn't urgent yet.\n\nBest next step: ask for a photo and a short description of what looks broken.",
+        reply: { message: "Thanks. Could you send a photo or two and describe what looks broken?", quickReplies: ["I'll add a photo"], whyThis: "I can't see the problem yet. A photo shows me where it is and how bad it is, so my diagnosis rests on evidence instead of a guess.", stage: "ask", urgent: false, diagnosis: null }
+      };
     }
     return {
-      message: "From your description and photos, my conclusion is that a pipe under your sink has burst. Tell me when you're available and I'll arrange a handyman.",
-      stage: "diagnosis", urgent: false,
-      diagnosis: {
-        problem: "Burst pipe under the sink", confidence: 90,
-        evidence: "Water spraying from the pipe joint in your photo, and your description of water under the sink.",
-        alternatives: [], responsibility: "landlord",
-        responsibilityReason: "A burst pipe is a defect in the apartment, not a small everyday repair.",
-        rule: "Art. 7:206 BW",
-        quickTip: "Close the small valve under the sink (turn it clockwise) and put a bucket under the pipe."
+      thinking: "Looking at the photo: water is coming out at a joint in the supply pipe under the sink, not from the tap above or the drain trap. Together with the tenant's description of water under the sink, a burst pipe or failed joint is by far the most likely cause.\n\nAlternatives: a leaking tap would put water on the counter, not spray under the sink. A loose drain trap only leaks when the sink is used, and the water would be dirty. Neither fits a constant spray.\n\nWho pays: the supply pipe is part of the building's installation. Fixing it is not a small, cheap everyday repair, so under Art. 7:206 BW it's the landlord's job. Nothing suggests the tenant caused it.\n\nConfidence: high, about 90%, because the photo shows where the water comes from. I can't see inside the wall, so I leave some room for that. A safe tip: close the valve under the sink and put a bucket under the pipe.",
+      reply: {
+        message: "From your description and photos, my conclusion is that a pipe under your sink has burst. Tell me when you're available and I'll arrange a handyman.",
+        whyThis: "Your photo shows where the water comes from, so I have enough to give a diagnosis and suggest the next step.",
+        stage: "diagnosis", urgent: false,
+        diagnosis: {
+          problem: "Burst pipe under the sink", confidence: 90,
+          evidence: "Water spraying from the pipe joint in your photo, and your description of water under the sink.",
+          alternatives: [], responsibility: "landlord",
+          responsibilityReason: "A burst pipe is a defect in the apartment, not a small everyday repair.",
+          rule: "Art. 7:206 BW",
+          quickTip: "Close the small valve under the sink (turn it clockwise) and put a bucket under the pipe.",
+          explanation: {
+            steps: [
+              { title: "What you told me", detail: "Water is collecting under your sink." },
+              { title: "What your photo shows", detail: "Water comes out at a joint in the supply pipe, not from the tap or the drain." },
+              { title: "What I compared it with", detail: "A leaking tap and a loose drain trap. Neither causes a constant spray under the sink." },
+              { title: "Who pays", detail: "The pipe is part of the building, and fixing it isn't a small everyday repair, so it's most likely your landlord (Art. 7:206 BW)." }
+            ],
+            factors: [
+              { label: "Water spraying from the pipe joint", direction: "for", weight: 3, source: "photo" },
+              { label: "Water collecting under the sink", direction: "for", weight: 2, source: "description" },
+              { label: "Supply pipes are part of the building", direction: "for", weight: 1, source: "rule" },
+              { label: "I can't see inside the wall or cabinet back", direction: "against", weight: 1, source: "knowledge" }
+            ],
+            ruledOut: [
+              { option: "Leaking tap", why: "the water would be on the counter, not under the sink." },
+              { option: "Loose drain trap", why: "it would only leak when you use the sink, and the water would be dirty." }
+            ],
+            wouldChange: [
+              "If the water only appears when you use the sink, it's more likely the drain trap, which is a small repair you might pay for.",
+              "If the leak is inside the wall, the handyman may need to open it, which takes longer."
+            ],
+            confidenceReason: "High, because your photo shows where the water comes from. Not 100%, because I can't see inside the wall.",
+            limits: "I only see your photo and description. A handyman has to check it in person, and your landlord decides who pays."
+          }
+        }
       }
     };
   }
+  async function playScript(onThought) {
+    const sc = scripted();
+    S.ctl = new AbortController();
+    const sig = S.ctl.signal;
+    const parts = sc.thinking.split(/(\s+)/);
+    let acc = "";
+    for (let i = 0; i < parts.length; i++) {
+      if (sig.aborted) throw { code: "cancelled" };
+      acc += parts[i];
+      if (i % 8 === 0) { if (onThought) onThought(acc); await wait(40); }
+    }
+    if (onThought) onThought(acc);
+    await wait(250);
+    if (sig.aborted) throw { code: "cancelled" };
+    return { out: normalize(sc.reply), thinking: sc.thinking };
+  }
 
   const HIDE_CODES = ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"];
-  async function askAgent() {
+  async function askAgent(onThought) {
+    if (CFG.key) { S.ctl = new AbortController(); return callAnthropic(onThought); }
     const s = await ready;
-    if (!s || mode === "scripted") { await wait(900); return scripted(); }
-    const input = [{ role: "user", content: RULES }].concat(S.turns);
+    if (!s || mode === "scripted") return playScript(onThought);
+    const input = [{ role: "user", content: RULES }].concat(S.turns.map((t) => ({ role: t.role, content: t.content })));
     const opts = { cache: false };
     if (limits && limits.images && S.images.length) opts.images = S.images.slice(-limits.images.maxCount).map((x) => x.file);
     S.ctl = new AbortController(); opts.signal = S.ctl.signal;
     try {
-      return normalize(await s.json(input, opts));
+      return { out: normalize(await s.json(input, opts)), thinking: "" };
     } catch (e) {
       const code = e && e.code;
       if (HIDE_CODES.includes(code)) {
-        mode = "scripted"; renderPanel(); renderTray(); log("AI unavailable", code + ", switched to scripted answers");
-        await wait(300); return scripted();
+        claudeSession = null; updateMode(); log("AI unavailable", code + ", switched to scripted answers");
+        return playScript(onThought);
       }
       if (code === "images_unavailable") {
         limits = Object.assign({}, limits, { images: undefined }); renderTray();
         delete opts.images; S.ctl = new AbortController(); opts.signal = S.ctl.signal;
-        return normalize(await s.json(input, opts));
+        return { out: normalize(await s.json(input, opts)), thinking: "" };
       }
       throw e;
     }
@@ -685,7 +1340,11 @@ Reply with only one JSON object, no other text, in exactly this shape:
     image_rejected: "I couldn't read that photo. Try a different one (JPEG or PNG).",
     session_expired: "Your session expired. Sign in again, then send your message.",
     refused: "I can't help with that message. Try describing the repair problem.",
-    prompt_too_large: "This conversation got too long. Start a new session from the test controls."
+    prompt_too_large: "This conversation got too long. Start a new session from the test controls.",
+    bad_key: "The AI isn't connected right now. The facilitator needs to check the API key.",
+    overloaded: "The AI is busy right now. Wait a few seconds, then send your message again.",
+    network: "I can't reach the AI. Check the internet connection, then send your message again.",
+    invalid_json: "I got muddled writing my answer. Send your message again."
   };
 
   // ---------- log ----------
@@ -706,7 +1365,9 @@ Reply with only one JSON object, no other text, in exactly this shape:
       "Prop Agent session log",
       "Started: " + new Date(S.t0).toLocaleString("en-GB"),
       "Version: " + (S.variant ? VARIANTS[S.variant].name : "not chosen"),
-      "AI: " + (mode === "live" ? "live" : "scripted"),
+      "AI: " + (mode === "api" ? "Anthropic API · " + MODELS[CFG.model] + " · " + CFG.effort + " effort" : mode === "live" ? "live (Claude-hosted)" : "scripted"),
+      "Explanations (XAI): " + CFG.xai,
+      "Times shared: " + (S.slots.length ? S.slots.map(slotLabel).join("; ") : "none"),
       "Explanation rating (1-5): " + (S.rating || "not given"),
       ""
     ];
@@ -714,37 +1375,59 @@ Reply with only one JSON object, no other text, in exactly this shape:
   }
 
   // ---------- navigation ----------
-  const VIEWS = { start: "Start", chat: "S1 · Chat", diag: "S2 · Diagnosis", avail: "S3 · Availability", status: "S4 · Status" };
+  const VIEWS = { start: "Start", home: "S0 · Home", chat: "S1 · Chat", diag: "S2 · Diagnosis", avail: "S3 · Availability", status: "S4 · Status" };
   function go(view, silent) {
     if (view !== "start" && !S.variant) view = "start";
-    if (view !== "chat") stopVoice();
+    if (view !== "chat" && S.variant !== "cat") stopVoice();
     S.view = view;
     for (const v of Object.keys(VIEWS)) $("v-" + v).hidden = v !== view;
     $("backBtn").hidden = view === "start";
-    const title = $("phTitle"), sub = $("phSub"), av = $("avatar");
-    const vr = VARIANTS[S.variant];
-    av.hidden = view === "start" || !vr || !vr.face;
-    if (vr && vr.face) { av.className = "avatar emoji"; av.textContent = vr.face; }
-    if (view === "start") { title.textContent = "Prop Agent"; sub.textContent = "Report a repair"; }
-    if (view === "chat" || view === "diag") { title.textContent = "Prop Agent"; sub.textContent = "AI assistant · not a person"; }
-    if (view === "avail") { title.textContent = "When are you available?"; sub.textContent = S.diag ? S.diag.problem : "Repair appointment"; }
-    if (view === "status") { title.textContent = "Repair status"; sub.textContent = S.reportedAt ? "Reported " + fmtDay(S.reportedAt) + ", " + fmtTime(S.reportedAt) : "No repair reported yet"; }
+    $("historyBtn").hidden = view === "start" || view === "status" || view === "home";
+    $("accountBtn").hidden = view !== "home";
+    $("backBtn").hidden = view === "start" || view === "home";
+    $("aiStrip").hidden = view === "start";
+    $("stripWho").replaceChildren(view === "home" ? ico(I.bot, 15) : ico("M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z", 14, true),
+      view === "home" ? "Run by an AI assistant" : "You're talking to an AI");
+    const av = $("avatar"), vr = VARIANTS[S.variant];
+    if (view !== "start" && vr && vr.face) { av.replaceChildren(); av.textContent = vr.face; }
+    else av.replaceChildren(ico(I.wrench, 20));
+    $("phTitle").textContent = view === "start" ? "Prop Agent" : "Maintenance";
+    $("phSub").textContent = view === "start" ? "Report a repair" : ADDRESS;
     render();
     for (const b of $("jump").querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.view === view ? "true" : "false");
     if (!silent) log("screen", VIEWS[view]);
   }
-  $("backBtn").addEventListener("click", () => go(S.view === "avail" ? "diag" : S.view === "chat" ? "start" : "chat"));
+  $("backBtn").addEventListener("click", () => go(({ avail: "diag", chat: "home", diag: "chat", status: "home" })[S.view] || "home"));
 
   function render() {
     if (S.view === "start") renderStart();
+    if (S.view === "home") renderHome();
     if (S.view === "chat") renderChat();
     if (S.view === "diag") renderDiag();
     if (S.view === "avail") renderAvail();
     if (S.view === "status") renderStatus();
     renderPanel();
+    renderCat();
   }
 
   // ---------- S1 chat ----------
+  const STARTERS = [[I.drop, "Water leak"], [I.flame, "No heating"], [I.bolt, "Electricity"], [I.dots, "Something else"]];
+  function sendQuick(t, what) {
+    if (S.busy) return;
+    log("tapped", (what || "answer") + ": " + t);
+    if (S.view !== "chat") go("chat");
+    $("msg").value = t;
+    $("composer").requestSubmit();
+  }
+  function starterPanel() {
+    return h("div", { class: "starter" },
+      h("div", { class: "chips2" }, STARTERS.map(([ic, t]) => h("button", { type: "button", class: "chip2", onclick: () => sendQuick(t, "problem type") }, ico(ic, 18), t))),
+      h("button", { type: "button", class: "photo-btn", onclick: () => $("photoInput").click() }, ico(I.cam, 18), "Take or add a photo"),
+      h("div", { class: "sos" },
+        h("p", {}, h("b", { text: "Water pouring in, a gas smell or sparks?" }), " Don't wait for the chat."),
+        h("button", { type: "button", class: "btn", onclick: () => { S.sosOpen = !S.sosOpen; if (S.sosOpen) log("opened", "emergency line (chat)"); renderChat(); } }, ico(I.phone, 16), "Call the emergency line"),
+        S.sosOpen ? h("p", { class: "num big", text: "[EMERGENCY NUMBER]" }) : null));
+  }
   function msgEl(m) {
     if (m.role === "note") return h("div", { class: "note", role: "status", text: m.text });
     if (m.role === "user") {
@@ -752,25 +1435,62 @@ Reply with only one JSON object, no other text, in exactly this shape:
         m.imgs.length ? h("div", { class: "thumbs" }, m.imgs.map((u) => h("img", { src: u, alt: "Photo you sent" }))) : null,
         m.text ? h("p", { text: m.text }) : null);
     }
-    return agentWrap(h("div", { class: "bubble agent" },
+    const bubble = agentWrap(h("div", { class: "bubble agent" },
+      m.qn ? h("span", { class: "eyebrow", style: "font-size: 10px", text: "Question " + m.qn + " of 3, at most" }) : null,
       h("p", { text: m.text }),
       m.urgent ? h("div", { class: "urgent" }, h("strong", { text: "Urgent. " }), "If it's safe, turn off the water or power, then call the emergency repair line: ", h("span", { class: "num", text: "[EMERGENCY NUMBER]" })) : null,
-      m.diag ? h("button", { type: "button", class: "btn primary sm", text: "See my diagnosis", onclick: () => go("diag") }) : null));
+      m.diag ? h("button", { type: "button", class: "btn primary sm", text: "See my diagnosis", onclick: () => go("diag") }) : null,
+      whyEl(m)));
+    if (!m.urgent) return bubble;
+    const frag = document.createDocumentFragment();
+    frag.append(h("span", { class: "info-tag warn" }, ico(I.flag, 12), "Priority repair · Henk sees it today"), bubble);
+    return frag;
+  }
+  // "Why I said this": a short reason for every agent message, plus the AI's thought summary at the Full level.
+  function whyEl(m) {
+    if (CFG.xai === "off") return null;
+    const showThink = CFG.xai === "full" && m.thinking;
+    if (!m.why && !showThink) return null;
+    return h("details", { class: "why", open: !!m.whyOpen, ontoggle: (e) => { const o = e.target.open; if (o && !m.whyOpen) log("opened", "why this message"); m.whyOpen = o; } },
+      h("summary", { text: "Why I said this" }),
+      h("div", { class: "why-body" },
+        m.why ? h("p", { text: m.why }) : null,
+        showThink ? h("details", { class: "why inner", open: !!m.thinkOpen, ontoggle: (e) => { e.stopPropagation(); const o = e.target.open; if (o && !m.thinkOpen) log("opened", "AI thought process (chat)"); m.thinkOpen = o; } },
+          h("summary", { text: "Show the AI's thought process" }),
+          h("p", { class: "thought", text: m.thinking }),
+          h("span", { class: "think-note", text: THINK_NOTE })) : null));
   }
   function renderChat() {
     const chat = $("chat");
-    chat.replaceChildren(
+    const last = S.msgs[S.msgs.length - 1];
+    const fresh = !S.turns.some((t) => t.role === "user");
+    chat.replaceChildren(...[
       h("div", { class: "stamp", text: "Today " + fmtTime(new Date(S.t0)) }),
       ...S.msgs.map(msgEl),
+      fresh && !S.busy ? starterPanel() : null,
+      !S.busy && last && last.role === "agent" && last.replies && last.replies.length
+        ? h("div", { class: "replies" }, last.replies.map((r) => h("button", { type: "button", class: "reply", text: r, onclick: () => sendQuick(r) }))) : null,
       S.busy ? agentWrap(h("div", { class: "bubble agent typing" },
-        h("span", { class: "dots", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
-        h("span", { text: "Thinking…" }),
-        h("button", { type: "button", class: "link-btn", text: "Stop", onclick: () => S.ctl && S.ctl.abort() }))) : null
-    );
+        h("div", { class: "typing-row" },
+          h("span", { class: "dots", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
+          h("span", { text: CFG.xai === "full" ? "Thinking… here's what I'm considering:" : "Thinking…" }),
+          h("button", { type: "button", class: "link-btn", text: "Stop", onclick: () => S.ctl && S.ctl.abort() })),
+        CFG.xai === "full" ? h("p", { class: "thinking-live", id: "liveThought", hidden: !S.liveThought, text: tailThought(S.liveThought) }) : null)) : null
+    ].filter(Boolean));
     chat.scrollTop = chat.scrollHeight;
     renderCall();
     $("sendBtn").disabled = S.busy;
     $("attachBtn").disabled = S.busy;
+  }
+  const tailThought = (t) => (t.length > 700 ? "…" + t.slice(-700) : t);
+  function updateLiveThought() {
+    if (CFG.xai !== "full" || S.view !== "chat") return;
+    const el = $("liveThought");
+    if (!el) return;
+    el.hidden = !S.liveThought;
+    el.textContent = tailThought(S.liveThought);
+    el.scrollTop = el.scrollHeight;
+    const chat = $("chat"); chat.scrollTop = chat.scrollHeight;
   }
   function renderTray() {
     const tray = $("tray");
@@ -778,7 +1498,7 @@ Reply with only one JSON object, no other text, in exactly this shape:
     $("trayThumbs").replaceChildren(...S.pending.map((p, i) => h("div", { class: "tray-item" },
       h("img", { src: p.url, alt: "Photo ready to send" }),
       h("button", { type: "button", "aria-label": "Remove photo", text: "×", onclick: () => { URL.revokeObjectURL(p.url); S.pending.splice(i, 1); renderTray(); } }))));
-    const canSee = mode === "scripted" || (limits && limits.images);
+    const canSee = mode === "scripted" || mode === "api" || (limits && limits.images);
     $("trayNote").textContent = S.pending.length + " photo" + (S.pending.length === 1 ? "" : "s") + " ready to send" + (canSee ? "" : ". The AI can't see photos in this view; it will only know you added them.");
   }
   $("attachBtn").addEventListener("click", () => $("photoInput").click());
@@ -787,7 +1507,9 @@ Reply with only one JSON object, no other text, in exactly this shape:
     for (const f of Array.from(e.target.files || [])) {
       if (!f.type.startsWith("image/")) continue;
       if (S.pending.length >= max) break;
-      S.pending.push({ file: f, url: URL.createObjectURL(f) });
+      const p = { file: f, url: URL.createObjectURL(f) };
+      prepImage(p);
+      S.pending.push(p);
     }
     e.target.value = "";
     renderTray();
@@ -802,30 +1524,36 @@ Reply with only one JSON object, no other text, in exactly this shape:
     if (!S.reportedAt) S.reportedAt = new Date();
     S.msgs.push({ role: "user", text: text, imgs: files.map((p) => p.url) });
     S.images.push(...files);
-    S.turns.push({ role: "user", content: (text || "(no text)") + (files.length ? "\n[The tenant attached " + files.length + " photo" + (files.length > 1 ? "s" : "") + ".]" : "") });
+    const turn = { role: "user", imgs: files, content: (text || "(no text)") + (files.length ? "\n[The tenant attached " + files.length + " photo" + (files.length > 1 ? "s" : "") + ".]" : "") };
+    S.turns.push(turn);
     log("tenant message", (text ? "\"" + text.slice(0, 80) + "\"" : "") + (files.length ? (text ? " + " : "") + files.length + " photo(s)" : ""));
     box.value = ""; S.pending = []; renderTray();
-    S.busy = true; renderChat();
-    let out;
+    S.busy = true; S.liveThought = ""; renderChat();
+    let res;
     try {
-      out = await askAgent();
+      await Promise.all(files.map((f) => f.ready));
+      res = await askAgent((t) => { S.liveThought = t; updateLiveThought(); });
     } catch (err) {
-      S.busy = false; S.ctl = null;
+      S.busy = false; S.ctl = null; S.liveThought = "";
       const code = err && err.code;
       if (code === "cancelled") { log("agent stopped", "by participant"); }
       else {
-        if (code === "image_rejected") S.images.splice(S.images.length - files.length, files.length);
+        if (code === "image_rejected") { S.images.splice(S.images.length - files.length, files.length); turn.imgs = []; }
+        if (code === "bad_key") { keyState = "bad"; renderPanel(); }
         S.msgs.push({ role: "note", text: ERROR_COPY[code] || "Something went wrong on my side. Send your message again." });
-        log("error", code || "unknown");
+        log("error", (code || "unknown") + (err && err.detail ? " · " + String(err.detail).slice(0, 160) : ""));
       }
       renderChat(); return;
     }
-    S.busy = false; S.ctl = null;
+    const out = res.out, thinking = res.thinking || "";
+    S.busy = false; S.ctl = null; S.liveThought = "";
     S.turns.push({ role: "assistant", content: JSON.stringify(out) });
-    S.msgs.push({ role: "agent", text: out.message, urgent: out.urgent, diag: out.stage === "diagnosis" });
+    const qn = out.stage === "ask" ? S.msgs.filter((m) => m.qn).length + 1 : 0;
+    S.msgs.push({ role: "agent", text: out.message, urgent: out.urgent, diag: out.stage === "diagnosis", why: out.whyThis, thinking: thinking, replies: out.quickReplies, qn: qn > 1 && qn <= 3 ? qn : 0 });
+    if (thinking) log("AI thinking", thinking.replace(/\s+/g, " ").slice(0, 200) + (thinking.length > 200 ? "…" : ""));
     if (out.stage === "diagnosis") {
-      S.diag = Object.assign({}, out.diagnosis, { urgent: out.urgent, message: out.message });
-      S.tipOpen = false; S.personAsked = false; S.emergencyOpen = out.urgent; S.rating = null;
+      S.diag = Object.assign({}, out.diagnosis, { urgent: out.urgent, message: out.message, thinking: thinking });
+      S.tipOpen = false; S.personAsked = false; S.emergencyOpen = out.urgent; S.rating = null; S.explainOpen = null;
       log("diagnosis", out.diagnosis.problem + " · " + out.diagnosis.confidence + "% · pays: " + out.diagnosis.responsibility + (out.urgent ? " · URGENT" : ""));
     } else {
       log("agent asked", out.message.slice(0, 90) + (out.urgent ? " · URGENT" : ""));
@@ -836,172 +1564,294 @@ Reply with only one JSON object, no other text, in exactly this shape:
 
   // ---------- S2 diagnosis ----------
   const PAYS = {
-    landlord: ["Who pays? Most likely your landlord", "landlord pays"],
-    tenant: ["Who pays? Most likely you (a minor repair)", "you pay (minor repair)"],
-    unclear: ["Who pays? Not clear yet", "to be decided"]
+    landlord: ["Your landlord", "Henk pays"],
+    tenant: ["You", "you pay (small repair)"],
+    unclear: ["Not clear yet", "to be decided"]
   };
+  const sureWords = (c) => (c >= 85 ? "Quite sure" : c >= 70 ? "Fairly sure, not certain" : c >= 50 ? "Not sure yet" : "Unsure");
+  const RULE_URL = "https://wetten.overheid.nl/BWBR0005290/";
+  const SRC = { photo: "Your photo", description: "What you said", rule: "Tenancy rule", knowledge: "General knowledge" };
+  // "How I reached this": the explainable-AI card on the diagnosis screen.
+  function explainCard(d) {
+    const ex = d.explanation;
+    if (CFG.xai === "off" || !ex) return null;
+    const full = CFG.xai === "full";
+    const open = S.explainOpen == null ? full : S.explainOpen;
+    const sec = (title, ...kids) => h("div", { class: "xai-sec" }, h("p", { class: "sub-title", text: title }), ...kids);
+    return h("details", { class: "card xai", open: open, ontoggle: (e) => {
+        const o = e.target.open;
+        if (o !== open) { S.explainOpen = o; if (o) log("opened", "diagnosis explanation"); }
+      } },
+      h("summary", {}, h("span", { class: "eyebrow", text: "How I reached this" }), h("span", { class: "tag", text: "AI explanation" })),
+      h("div", { class: "xai-body" },
+        sec("How sure I am: " + d.confidence + "%",
+          h("div", { class: "meter", role: "img", "aria-label": d.confidence + "% confidence" }, h("i", { style: "width: " + d.confidence + "%" })),
+          ex.confidenceReason ? h("p", { text: ex.confidenceReason }) : null),
+        ex.steps.length ? sec("Step by step",
+          h("ol", { class: "xai-steps" }, ex.steps.map((s) => h("li", {}, h("div", {}, h("b", { text: s.title }), s.detail ? h("span", { text: s.detail }) : null))))) : null,
+        full && ex.factors.length ? sec("What points to it, and what doesn't",
+          h("div", { class: "factors" }, ex.factors.map((f) => h("div", { class: "factor " + f.direction },
+            h("span", {}, h("span", { class: "dir", text: f.direction === "for" ? "+ " : "− " }), f.label),
+            h("span", { class: "src", text: SRC[f.source] }),
+            h("span", { class: "bar", role: "img", "aria-label": (f.direction === "for" ? "Supports" : "Speaks against") + " the diagnosis, " + ["", "weak", "medium", "strong"][f.weight] }, h("i", { style: "width: " + Math.round(f.weight / 3 * 100) + "%" })))))) : null,
+        full && ex.ruledOut.length ? sec("What I ruled out",
+          h("ul", { class: "alts" }, ex.ruledOut.map((r) => h("li", {}, h("b", { text: r.option }), r.why ? ": " + r.why : "")))) : null,
+        ex.wouldChange.length ? sec("What would change my answer",
+          h("ul", { class: "alts" }, ex.wouldChange.map((w) => h("li", { text: w })))) : null,
+        full && ex.limits ? sec("What I can't know", h("p", { text: ex.limits })) : null,
+        full && d.thinking ? h("details", { class: "why", open: !!S.diagThinkOpen, ontoggle: (e) => { const o = e.target.open; if (o && !S.diagThinkOpen) log("opened", "AI thought process (diagnosis)"); S.diagThinkOpen = o; } },
+          h("summary", { text: "Show the AI's thought process" }),
+          h("div", { class: "why-body" }, h("p", { class: "thought", text: d.thinking }), h("span", { class: "think-note", text: THINK_NOTE }))) : null));
+  }
   function renderDiag() {
     const body = $("diagBody"), actions = $("diagActions");
     const d = S.diag;
     if (!d) {
       body.replaceChildren(h("div", { class: "card" },
         h("h3", { text: "No diagnosis yet" }),
-        h("p", { text: "Describe the problem in the chat first, and add a photo if you can." }),
+        h("p", { text: "Tell me what's wrong in the chat first, and add a photo if you can." }),
         h("button", { type: "button", class: "btn primary sm", text: "Go to the chat", onclick: () => go("chat") })));
       actions.replaceChildren();
       return;
     }
     const low = d.confidence < 70;
-    const firstImg = S.images.length ? S.images[S.images.length - 1].url : null;
+    const img = S.images.length ? S.images[S.images.length - 1].url : null;
+    const ex = d.explanation || { factors: [] };
+    const words = S.turns.filter((t) => t.role === "user").map((t) => t.content.split("\n")[0]).filter((t) => t && t !== "(no text)" && t.length <= 40).slice(0, 2);
+    const chips = CFG.xai === "off" ? [] : words.map((w) => "“" + w + "”");
     const pays = PAYS[d.responsibility];
-    body.replaceChildren(
+    const tenantPays = d.responsibility === "tenant";
+    body.replaceChildren(...[
       h("div", { class: "card" },
-        h("div", { class: "row-between" }, h("span", { class: "eyebrow", text: "Diagnosis" }), h("span", { class: "pill " + (low ? "warn" : "ok"), text: d.confidence + "% confidence" })),
-        h("h3", { text: low ? "Not sure yet: " + d.problem : d.problem }),
-        h("p", { text: d.message }),
-        low && d.alternatives.length ? h("div", {}, h("p", { text: "It could also be:", style: "font-weight: 600" }), h("ul", { class: "alts" }, d.alternatives.map((a) => h("li", { text: a })))) : null,
-        h("div", { class: "evidence" },
-          firstImg ? h("img", { src: firstImg, alt: "Your photo the diagnosis is based on" }) : h("span", { class: "ph", "aria-hidden": "true", text: "Aa" }),
-          h("span", { text: "Based on: " + (d.evidence || (firstImg ? "your photo" : "your description")) })),
-        h("div", { class: "pays" },
-          h("strong", { text: pays[0] }),
-          d.responsibilityReason ? h("span", { text: d.responsibilityReason }) : null,
-          d.rule ? h("small", { text: "Rule: " + d.rule }) : null,
-          h("small", { text: "Your landlord makes the final decision. You can ask a person to review it." })),
+        h("div", { class: "row-between" }, h("span", { class: "eyebrow", text: low ? "Not sure yet" : "Most likely" }), h("span", { class: "pill soft", text: sureWords(d.confidence) + (CFG.xai === "full" ? " · " + d.confidence + "%" : "") })),
+        h("h3", { text: d.problem }),
+        d.alternatives.length ? h("p", { class: "muted", text: (low ? "It could also be: " : "Less likely: ") + d.alternatives.join("; ") }) : null,
+        h("div", { class: "dsec" },
+          h("span", { class: "eyebrow", text: "What I based this on" }),
+          h("div", { class: "based" }, img ? h("img", { src: img, alt: "Your photo" }) : null, chips.map((c) => h("span", { class: "qchip", text: c }))),
+          d.evidence ? h("p", { class: "muted", text: d.evidence }) : null),
+        h("div", { class: "dsec" },
+          h("span", { class: "eyebrow", text: "Rule I applied" }),
+          d.responsibilityReason ? h("p", { text: d.responsibilityReason }) : null,
+          h("span", { class: "rule-src" }, (d.rule || "Dutch tenancy law") + " · ", h("a", { href: RULE_URL, target: "_blank", rel: "noopener", text: "Read the rule", onclick: () => log("opened", "the rule") }))),
+        h("div", { class: "paybox" },
+          h("div", {}, h("span", { class: "eyebrow", text: "Who usually pays" }), h("b", { text: pays[0] }), tenantPays ? h("small", { text: "Free if you do it yourself" }) : null),
+          h("div", { class: "r" }, h("small", { text: "Recommendation" }), h("small", { text: "Henk decides" }))),
+        d.quickTip ? (S.tipOpen || tenantPays
+          ? h("div", { class: "fixbox" }, h("b", {}, tenantPays ? "Fix it yourself" : "Something you can do now"), h("span", { text: d.quickTip }))
+          : h("button", { type: "button", class: "link-btn sm", text: "Show a quick tip", onclick: () => { S.tipOpen = true; log("opened", "quick tip"); renderDiag(); } })) : null,
+        low
+          ? h("button", { type: "button", class: "btn primary wide", text: "Add more info", onclick: () => { log("chose", "add more info"); go("chat"); $("msg").focus(); } })
+          : h("button", { type: "button", class: "btn primary wide", onclick: () => { log("agreed with diagnosis"); go("avail"); } }, ico(I.check, 16), "Makes sense"),
+        h("div", { class: "btn-row" },
+          h("button", { type: "button", class: "btn plain", text: "I don't agree", onclick: () => { S.disagree = true; log("disagreed with diagnosis"); renderDiag(); $("askMsg").focus(); } }),
+          h("button", { type: "button", class: "btn plain", text: "Talk to a person", onclick: () => talkToPerson("diagnosis") }))),
+      S.disagree ? agentWrap(h("div", { class: "bubble agent" }, h("p", { text: "Okay. Tell me below what doesn't fit, and I'll look again. If we still disagree, I'll pass it to Henk with your reason." }))) : null,
+      explainCard(d),
+      S.emergencyOpen ? h("div", { class: "card emergency" },
+        h("h3", { text: "Water flooding, or near sockets?" }),
+        h("p", { text: "If it's safe, turn off the main water valve or the power. Then call the emergency repair line:" }),
+        h("p", { class: "num big", text: "[EMERGENCY NUMBER]" }),
+        h("p", { class: "muted", text: "I'll tell Henk right away." })) : null,
+      h("div", { class: "card" },
         h("div", { style: "display: flex; flex-direction: column; gap: 6px" },
           h("span", { id: "rateLabel", style: "font-size: 14px; font-weight: 600", text: "How clear and fair is this explanation?" }),
           h("div", { class: "rating", role: "group", "aria-labelledby": "rateLabel" }, [1, 2, 3, 4, 5].map((n) =>
             h("button", { type: "button", "aria-pressed": S.rating === n ? "true" : "false", text: String(n), onclick: () => { S.rating = n; log("explanation rating", n + "/5"); renderDiag(); } }))),
-          h("div", { class: "rating-scale", "aria-hidden": "true" }, h("span", { text: "Not at all" }), h("span", { text: "Very" })))
-      ),
-      S.tipOpen && d.quickTip ? agentWrap(h("div", { class: "bubble agent" }, h("p", {}, h("b", { text: "Quick tip: " }), d.quickTip))) : null,
-      S.personAsked ? agentWrap(h("div", { class: "bubble agent" }, h("p", { text: "I've asked [RESIDENCE OFFICE] to contact you. A person usually replies within [RESPONSE TIME]." }))) : null,
-      S.emergencyOpen ? h("div", { class: "card emergency" },
-        h("h3", { text: "Water flooding, or near sockets?" }),
-        h("p", { text: "If it's safe, turn off the main water valve or the power. Then call the emergency repair line:" }),
-        h("p", { class: "num", style: "font-size: 18px; font-weight: 700", text: "[EMERGENCY NUMBER]" }),
-        h("p", { style: "font-size: 13px; color: var(--muted)", text: "I'll tell your landlord right away." })) : null
-    );
-    const btns = [];
-    if (!low) {
-      if (d.quickTip) btns.push(h("button", { type: "button", class: "btn", text: S.tipOpen ? "Hide tip" : "Quick tip", onclick: () => { S.tipOpen = !S.tipOpen; if (S.tipOpen) log("opened", "quick tip"); renderDiag(); } }));
-      btns.push(h("button", { type: "button", class: "btn primary", text: "Book appointment", onclick: () => go("avail") }));
-    } else {
-      btns.push(h("button", { type: "button", class: "btn primary", text: "Add more info", onclick: () => { go("chat"); $("msg").focus(); } }));
-      btns.push(h("button", { type: "button", class: "btn", text: "Talk to a person", onclick: () => { S.personAsked = true; log("asked for a person"); renderDiag(); } }));
-    }
-    btns.push(h("button", { type: "button", class: "btn danger", text: "Emergency call", onclick: () => { S.emergencyOpen = !S.emergencyOpen; if (S.emergencyOpen) log("opened", "emergency call"); renderDiag(); } }));
-    actions.replaceChildren(...btns);
+          h("div", { class: "rating-scale", "aria-hidden": "true" }, h("span", { text: "Not at all" }), h("span", { text: "Very" }))))
+    ].filter(Boolean));
+    actions.replaceChildren(h("button", { type: "button", class: "link-btn sm", style: "color: var(--danger)", onclick: () => { S.emergencyOpen = !S.emergencyOpen; if (S.emergencyOpen) log("opened", "emergency call"); renderDiag(); } },
+      S.emergencyOpen ? "Hide the emergency line" : "Emergency? Call the repair line"));
   }
+  $("askForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const t = $("askMsg").value.trim();
+    if (!t || S.busy) return;
+    $("askMsg").value = "";
+    log("asked about the diagnosis", "\"" + t.slice(0, 80) + "\"");
+    go("chat");
+    $("msg").value = t;
+    $("composer").requestSubmit();
+  });
 
   // ---------- S3 availability ----------
-  function pickSlot(id) { S.slot = id; S.day = id.split("|")[0]; S.cancelled = false; log("picked slot", slotLabel(id)); renderAvail(); }
   function renderAvail() {
-    $("fastList").replaceChildren(...FASTEST.map((id) => h("button", { type: "button", class: "slot", "aria-pressed": S.slot === id ? "true" : "false", onclick: () => pickSlot(id) },
-      h("span", { text: slotLabel(id) }), S.slot === id ? svgCheck() : null)));
-
-    const first = DAYS[0].date, last = DAYS[DAYS.length - 1].date;
-    const m1 = first.toLocaleDateString("en-GB", { month: "long" }), m2 = last.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    $("calMonth").textContent = m1 === last.toLocaleDateString("en-GB", { month: "long" }) ? m2 : m1 + " – " + m2;
-    const cells = ["M", "T", "W", "T", "F", "S", "S"].map((d) => h("div", { class: "dow", "aria-hidden": "true", text: d }));
-    for (const d of DAYS) {
-      const num = String(d.date.getDate());
-      if (!d.avail) cells.push(h("div", { class: "day off", text: num }));
-      else cells.push(h("button", { type: "button", class: "day", "aria-pressed": S.day === d.key ? "true" : "false", "aria-label": fmtDay(d.date) + ", available", text: num, onclick: () => { S.day = d.key; renderAvail(); } }));
+    $("availTag").replaceChildren(ico(I.clock, 12), "With Henk for approval · usually within a day");
+    $("availIntro").replaceChildren(h("p", { text: "While Henk reviews it, tick every time that works for you. Once he approves, I'll book the first free slot with his usual repair company." }));
+    const cells = [h("span")].concat(DAYS.map((d) => h("span", { class: "dh", text: shortDay(d.date) })));
+    for (const [key, label, range] of PARTS) {
+      cells.push(h("span", { class: "rh" }, h("b", { text: label }), h("small", { text: range })));
+      for (const d of DAYS) {
+        const id = d.key + "|" + key, on = S.slots.includes(id);
+        cells.push(h("button", { type: "button", class: "tcell", "aria-pressed": on ? "true" : "false", "aria-label": fmtDay(d.date) + ", " + label + " " + range,
+          onclick: () => { if (on) S.slots = S.slots.filter((x) => x !== id); else S.slots.push(id); log(on ? "removed time" : "added time", slotLabel(id)); renderAvail(); } },
+          ico(on ? I.check : I.plus, 16)));
+      }
     }
-    $("cal").replaceChildren(...cells);
-
-    const day = DAYS.find((x) => x.key === S.day);
-    $("dayTimes").replaceChildren(day ? h("div", { style: "display: flex; flex-direction: column; gap: 8px; padding-top: 4px" },
-      h("span", { style: "font-size: 14px; font-weight: 600", text: "Times on " + fmtDay(day.date) }),
-      h("div", { class: "times" }, day.times.map((t) => { const id = day.key + "|" + t; return h("button", { type: "button", "aria-pressed": S.slot === id ? "true" : "false", text: t, onclick: () => pickSlot(id) }); }))) : "");
-
-    $("availFooter").replaceChildren(...(S.slot ? [
-      h("p", { style: "margin: 0; font-size: 14px; color: var(--muted)" }, "Selected: ", h("b", { style: "color: var(--ink)", text: slotLabel(S.slot) }), ". Your landlord approves the repair before the handyman confirms."),
-      h("button", { type: "button", class: "btn primary wide", text: "Confirm availability", onclick: () => {
-        const notes = $("notes").value.trim();
-        const via = document.querySelector('input[name="contact"]:checked');
-        log("confirmed availability", slotLabel(S.slot) + (notes ? " · notes: \"" + notes.slice(0, 60) + "\"" : "") + " · contact: " + (via ? via.value : "none"));
-        S.cancelled = false; S.cancelAsk = false; go("status");
-      } })
-    ] : [h("button", { type: "button", class: "btn wide", disabled: true, text: "Pick a time first" })]));
+    $("tgrid").replaceChildren(...cells);
+    $("letIn").checked = S.letIn;
+    $("letInSub").textContent = "Henk keeps a spare key";
+    const n = S.slots.length;
+    const sb = $("shareBtn");
+    sb.replaceChildren(ico(I.cal, 16), n ? "Share " + n + " time" + (n === 1 ? "" : "s") : "Tick at least one time");
+    sb.disabled = !n;
+    $("noneNote").hidden = !S.noneWork;
   }
+  $("letIn").addEventListener("change", (e) => { S.letIn = e.target.checked; log("let themselves in", S.letIn ? "yes" : "no"); });
+  $("noneBtn").addEventListener("click", () => { S.noneWork = true; log("none of these times work"); renderAvail(); $("notes").focus(); });
+  $("shareBtn").addEventListener("click", () => {
+    if (!S.slots.length) return;
+    const order = (id) => id.split("|")[0] + PARTS.findIndex((x) => x[0] === id.split("|")[1]);
+    S.slots.sort((a, b) => (order(a) < order(b) ? -1 : 1));
+    const notes = $("notes").value.trim();
+    const via = document.querySelector('input[name="contact"]:checked');
+    log("shared times", S.slots.map(slotLabel).join("; ") + (S.letIn ? " · may let themselves in" : "") + (notes ? " · notes: \"" + notes.slice(0, 60) + "\"" : "") + " · contact: " + (via ? via.value : "none"));
+    S.shared = true; S.cancelled = false; S.cancelAsk = false; go("status");
+  });
 
   // ---------- S4 status ----------
   function renderStatus() {
     const d = S.diag;
-    const payer = d ? PAYS[d.responsibility][1] : "to be decided";
-    const cards = [];
-    if (S.slot && !S.cancelled) {
-      cards.push(h("div", { class: "card" },
-        h("span", { class: "eyebrow", text: "Current appointment" }),
-        h("h3", { text: slotLabel(S.slot) }),
-        h("p", { style: "color: var(--muted)", text: (d ? d.problem : "Repair") + " · Handyman: [CONTRACTOR NAME]" }),
-        S.cancelAsk ? h("div", { class: "pays", style: "background: var(--danger-soft)" },
-          h("span", { text: "Cancel this appointment? Your landlord and the handyman will be told." }),
-          h("div", { class: "row", style: "display: flex; gap: 8px; margin-top: 6px" },
-            h("button", { type: "button", class: "btn plain", style: "flex: 1", text: "Keep it", onclick: () => { S.cancelAsk = false; renderStatus(); } }),
-            h("button", { type: "button", class: "btn danger primary", style: "flex: 1", text: "Yes, cancel", onclick: () => { S.cancelAsk = false; S.cancelled = true; if (S.stage > 3) S.stage = 3; log("cancelled appointment"); renderStatus(); } })))
-          : h("div", { style: "display: flex; gap: 8px" },
-            h("button", { type: "button", class: "btn", style: "flex: 1", text: "Change time", onclick: () => go("avail") }),
-            h("button", { type: "button", class: "btn danger", style: "flex: 1", text: "Cancel", onclick: () => { S.cancelAsk = true; renderStatus(); } }))
-      ));
-    } else {
-      cards.push(h("div", { class: "card" },
-        h("h3", { text: S.cancelled ? "Appointment cancelled" : "No appointment yet" }),
-        h("p", { style: "color: var(--muted)", text: S.cancelled ? "Your repair request is still open. Pick a new time when it suits you." : "Pick a time so a handyman can come and fix it." }),
-        h("button", { type: "button", class: "btn primary sm", text: "Pick a time", onclick: () => go("avail") })));
+    const booked = S.shared && !S.cancelled && S.slots.length ? S.slots[0] : null;
+    const at = S.reportedAt;
+    const out = [];
+    out.push(h("div", { class: "case-head" },
+      h("small", { text: "Case #0142" + (at ? " · opened " + fmtDay(at) : "") }),
+      h("h2", { text: d ? d.problem : "No repair reported yet" })));
+    if (S.delay && S.stage <= 3) {
+      out.push(h("div", { class: "card delay" },
+        h("h3", { text: "Nothing has happened for 2 days" }),
+        h("p", { text: "Henk hasn't replied yet. I reminded him twice. A priority repair shouldn't take this long." }),
+        h("div", { class: "btn-row" },
+          h("button", { type: "button", class: "btn primary", onclick: () => talkToPerson("delay warning") }, ico(I.person, 16), "Talk to a person"),
+          h("button", { type: "button", class: "btn plain", onclick: () => { S.contactOpen = true; log("opened", "call Henk (delay)"); renderStatus(); } }, ico(I.phone, 16), "Call Henk"))));
+    }
+    const payer = d && d.responsibility === "tenant" ? "You pay, as recommended." : d && d.responsibility === "unclear" ? "Henk decided who pays." : "Henk pays, as recommended.";
+    const photos = S.images.length, answers = S.turns.filter((t) => t.role === "user").length;
+    const steps = [
+      { t: "Reported", time: at ? fmtDay(at) + ", " + fmtTime(at) : "", det: [at ? photos + " photo" + (photos === 1 ? "" : "s") + ", " + answers + " answer" + (answers === 1 ? "" : "s") : "Not reported yet"] },
+      { t: "Diagnosed", det: [d ? d.problem + " · " + sureWords(d.confidence).toLowerCase() : "Waiting for the chat"] },
+      { t: S.stage > 2 ? "Approved by Henk" : "Henk reviewing", now: S.delay ? "Waiting 2 days · usually under 1 day" : "Usually within a day", det: S.stage > 2 ? [h("span", {}, h("b", { style: "color: var(--ink)", text: payer })), h("span", { class: "quote", text: "“Thanks for reporting it so quickly.” · Henk" })] : ["Suggested: " + (d ? PAYS[d.responsibility][1] : "to be decided")] },
+      { t: "Contractor booked", now: booked ? "Your " + S.slots.length + " time" + (S.slots.length === 1 ? " is" : "s are") + " saved for this" : "Share your times first",
+        det: S.stage > 3 && booked ? [h("div", { class: "booked" }, h("b", { text: slotLabel(booked) }), h("span", { text: "[CONTRACTOR NAME], Henk's usual repair company" + (S.letIn ? " · may let themselves in" : "") }))]
+          : booked ? [S.slots.map(slotLabel).join(" · ")] : [h("button", { type: "button", class: "link-btn sm", text: "Share your times", onclick: () => go("avail") })] },
+      { t: "Paid", det: [d && d.responsibility === "tenant" ? "You pay after the repair" : "Henk pays the repair company directly"] },
+      { t: "Fixed?", det: [S.stage > 5 ? "You confirmed it works" : S.notFixed ? "You said it's not fixed yet. I've reopened it with Henk." : "I'll ask you after the visit."] },
+      { t: "Closed", det: [] }
+    ];
+    out.push(h("div", { class: "card" }, h("ol", { class: "tl" }, steps.map((s, i) => {
+      const st = i < S.stage ? "done" : i === S.stage ? "current" : "todo";
+      return h("li", { class: st + (st === "current" && S.delay && i <= 3 ? " late" : ""), "aria-current": st === "current" ? "step" : null },
+        h("div", { class: "rail" }, h("span", { class: "dot" }, st === "done" ? svgCheck() : null), i < steps.length - 1 ? h("span", { class: "line" }) : null),
+        h("div", {},
+          h("div", { class: "row1" }, h("b", { text: s.t }), s.time ? h("time", { text: s.time }) : null),
+          h("div", { class: "det" }, st === "current" && s.now ? h("span", { class: "now", text: s.now }) : null, s.det),
+          h("span", { class: "sr", text: st === "done" ? " (done)" : st === "current" ? " (in progress)" : " (to do)" })));
+    }))));
+    if (booked && S.stage <= 4) {
+      out.push(h("div", { class: "card" },
+        S.cancelAsk ? h("div", { class: "fixbox" },
+          h("span", { text: "Cancel this repair visit? Henk and the repair company will be told." }),
+          h("div", { class: "btn-row" },
+            h("button", { type: "button", class: "btn plain", text: "Keep it", onclick: () => { S.cancelAsk = false; renderStatus(); } }),
+            h("button", { type: "button", class: "btn danger primary", text: "Yes, cancel", onclick: () => { S.cancelAsk = false; S.cancelled = true; if (S.stage > 3) S.stage = 3; log("cancelled appointment"); renderStatus(); renderPanel(); } })))
+          : h("div", { class: "btn-row" },
+            h("button", { type: "button", class: "btn plain", text: "Change times", onclick: () => go("avail") }),
+            h("button", { type: "button", class: "btn danger", text: "Cancel visit", onclick: () => { S.cancelAsk = true; renderStatus(); } }))));
+    }
+    if (S.stage === 5 && d) {
+      out.push(h("div", { class: "card fixed-q" },
+        h("span", { class: "eyebrow", text: "Case #0142" }),
+        h("h3", { text: "Is it working again?" }),
+        h("div", { class: "btn-row" },
+          h("button", { type: "button", class: "btn primary", onclick: () => { S.stage = 6; S.notFixed = false; log("confirmed fixed"); renderStatus(); renderPanel(); } }, ico(I.check, 16), "Yes, it's fixed"),
+          h("button", { type: "button", class: "btn plain", onclick: () => { S.notFixed = true; log("not fixed yet", "case reopened"); renderStatus(); } }, ico(I.x, 16), "No, not yet")),
+        h("p", { class: "muted", text: "Answering “No, not yet” reopens the case and tells Henk straight away." })));
+    }
+    out.push(h("div", { class: "card" },
+      h("span", { class: "eyebrow", text: "Next steps" }),
+      h("ul", { class: "checklist" }, [
+        [photos > 0, "Photo of the problem sent"],
+        [S.shared && !S.cancelled, "Your times shared"],
+        [S.stage > 2, "Henk approves the repair"],
+        [S.stage > 5, "You confirm it's fixed"]
+      ].map(([ok, t]) => h("li", { class: ok ? "done" : "" }, h("span", { class: "box" }, ok ? ico(I.check, 14) : null), t)))));
+    if (d && S.stage > 2) {
+      out.push(h("div", { class: "card" },
+        h("div", { class: "row-between" },
+          h("div", {}, h("b", { text: "Don't agree with who pays?" }), h("p", { class: "muted", text: S.contested ? "Sent to Henk with your reason. He'll reply here." : "It goes back to Henk with your reason." })),
+          S.contested ? null : h("button", { type: "button", class: "btn plain", text: "Contest", onclick: () => { S.contested = true; log("contested who pays"); renderStatus(); } }))));
     }
     if (S.contactOpen) {
-      cards.push(h("div", { class: "card" },
-        h("span", { class: "eyebrow", text: "Your landlord" }),
+      out.push(h("div", { class: "card" },
+        h("span", { class: "eyebrow", text: "Your landlord · Henk Bakker" }),
         h("p", {}, "Phone: ", h("span", { class: "num", text: "[LANDLORD PHONE]" })),
         h("p", {}, "Email: ", h("span", { class: "num", text: "[LANDLORD EMAIL]" }))));
     }
-    const booked = !S.slot ? "Pick a time first" : S.cancelled ? "Cancelled. Pick a new time" : S.stage > 3 ? "Handyman confirmed " + slotLabel(S.slot) : "Waiting for the handyman to confirm " + slotLabel(S.slot);
-    const steps = [
-      ["Reported", S.reportedAt ? fmtDay(S.reportedAt) + ", " + fmtTime(S.reportedAt) : "Not yet"],
-      ["Diagnosed", d ? d.problem + " · " + d.confidence + "% confidence" : "Waiting"],
-      ["Landlord decision", S.stage > 2 ? "Approved: " + payer : "Waiting for your landlord. Suggested: " + payer],
-      ["Booked", booked],
-      ["Paid", d && d.responsibility === "tenant" ? "You pay after the repair" : "Paid by your landlord after the repair"],
-      ["Repaired", S.stage > 5 ? "You confirmed it works" : "You'll be asked to confirm it works"],
-      ["Closed", ""]
-    ];
-    const list = h("ol", { class: "steps" }, steps.map((s, i) => {
-      const st = i < S.stage ? "done" : i === S.stage ? "current" : "todo";
-      return h("li", { class: "step " + st, "aria-current": st === "current" ? "step" : null },
-        h("div", { class: "rail" }, h("span", { class: "dot" }, st === "done" ? svgCheck() : null), i < steps.length - 1 ? h("span", { class: "line" }) : null),
-        h("div", { class: "txt" }, h("b", { text: s[0] }), s[1] ? h("span", { text: s[1] }) : null,
-          h("span", { class: "sr", text: st === "done" ? " (done)" : st === "current" ? " (in progress)" : " (to do)" })));
-    }));
-    cards.push(h("div", { class: "card" }, h("span", { class: "eyebrow", text: "Progress" }), list));
-    $("statusBody").replaceChildren(...cards);
+    $("statusBody").replaceChildren(...out);
   }
-  $("toChatBtn").addEventListener("click", () => go("chat"));
-  $("contactBtn").addEventListener("click", () => { S.contactOpen = !S.contactOpen; if (S.contactOpen) log("opened", "contact landlord"); renderStatus(); });
+  $("toChatBtn").addEventListener("click", () => startReport());
+  $("contactBtn").addEventListener("click", () => { S.contactOpen = !S.contactOpen; if (S.contactOpen) log("opened", "contact Henk"); renderStatus(); });
 
   // ---------- facilitator panel ----------
-  const STAGE_NAMES = ["Reported", "Diagnosed", "Landlord decision", "Booked", "Paid", "Repaired", "Closed", "Closed"];
+  const STAGE_NAMES = ["Reported", "Diagnosed", "Henk's approval", "Contractor booked", "Payment", "Tenant confirms it's fixed", "Closed", "Closed"];
   function renderPanel() {
     const box = $("aiStatus");
-    box.className = "ai-status " + mode;
-    $("aiText").textContent = mode === "live"
-      ? "Live AI: answers come from Claude on your account" + (limits && limits.images ? ", and it can see the photos." : ". Photos aren't sent in this view.")
-      : mode === "scripted"
-        ? "Scripted answers: live AI isn't available here, so the agent follows the burst-pipe script."
-        : "Connecting to the AI…";
+    const keyBad = mode === "api" && (keyState === "bad" || keyState === "unreachable");
+    box.className = "ai-status " + (mode === "api" ? (keyBad ? "scripted" : "live") : mode);
+    const keyNote = { checking: " Checking the key…", bad: " The key was rejected: check it and connect again.", unreachable: " Couldn't reach Anthropic from this page: check the internet connection.", ok: " Key works.", unchecked: "", none: "" }[keyState] || "";
+    $("aiText").textContent = mode === "api"
+      ? "Live AI: Claude via your Anthropic API key (" + MODELS[CFG.model] + ", " + CFG.effort + " effort). It sees the photos and returns a summary of its thinking." + keyNote
+      : mode === "live"
+        ? "Live AI: answers come from Claude on your account" + (limits && limits.images ? ", and it can see the photos." : ". Photos aren't sent in this view.") + " Thought summaries need an API key."
+        : mode === "scripted"
+          ? "Scripted answers: no API key yet, so the agent follows the burst-pipe script (with a scripted explanation). Add a key below to use Claude."
+          : "Connecting to the AI…";
+    for (const b of $("xaiSeg").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.xai === CFG.xai ? "true" : "false");
+    $("xaiText").textContent = {
+      off: "Off: participants only see the answers, with no reasons (control condition).",
+      simple: "Simple: a short “Why I said this” under each message, and a step-by-step explanation of the diagnosis.",
+      full: "Full: everything in Simple, plus evidence for and against, what was ruled out, limits, and a live summary of the AI's thinking."
+    }[CFG.xai];
+    $("forgetBtn").disabled = !CFG.key;
     $("stageText").textContent = S.stage >= 7
       ? "The repair is closed."
       : "Now at: " + STAGE_NAMES[S.stage] + ". Use this to play the landlord and handyman.";
     $("advanceBtn").disabled = S.stage >= 7;
+    $("delayBtn").setAttribute("aria-pressed", S.delay ? "true" : "false");
+    $("delayBtn").textContent = S.delay ? "Hide delay warning" : "Show delay warning";
     $("variantText").textContent = "Version: " + (S.variant ? VARIANTS[S.variant].name : "not chosen yet");
   }
   for (const b of $("jump").querySelectorAll("button")) b.addEventListener("click", () => go(b.dataset.view));
+  $("apiKey").value = CFG.key; $("modelSel").value = CFG.model; $("effortSel").value = CFG.effort;
+  $("connectBtn").addEventListener("click", () => {
+    CFG.key = $("apiKey").value.trim(); CFG.model = $("modelSel").value; CFG.effort = $("effortSel").value;
+    store.set("key", CFG.key); store.set("model", CFG.model); store.set("effort", CFG.effort);
+    log("AI settings", CFG.key ? MODELS[CFG.model] + " · " + CFG.effort + " effort" : "no key, scripted or Claude-hosted");
+    updateMode(); checkKey();
+  });
+  $("apiKey").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("connectBtn").click(); } });
+  $("forgetBtn").addEventListener("click", () => {
+    CFG.key = ""; $("apiKey").value = ""; store.set("key", ""); keyState = "none";
+    log("AI key removed"); updateMode();
+  });
+  $("modelSel").addEventListener("change", (e) => { CFG.model = e.target.value; store.set("model", CFG.model); log("AI model", MODELS[CFG.model]); renderPanel(); });
+  $("effortSel").addEventListener("change", (e) => { CFG.effort = e.target.value; store.set("effort", CFG.effort); log("AI effort", CFG.effort); renderPanel(); });
+  for (const b of $("xaiSeg").querySelectorAll("button")) b.addEventListener("click", () => {
+    if (CFG.xai === b.dataset.xai) return;
+    CFG.xai = b.dataset.xai; store.set("xai", CFG.xai); S.explainOpen = null;
+    log("explanations", CFG.xai); render();
+  });
   $("advanceBtn").addEventListener("click", () => {
     if (S.stage >= 7) return;
     S.stage += 1;
     log("status advanced", STAGE_NAMES[S.stage - 1] + " done");
+    if (S.view === "status") renderStatus();
+    renderPanel();
+  });
+  $("delayBtn").addEventListener("click", () => {
+    S.delay = !S.delay;
+    log("delay warning", S.delay ? "shown" : "hidden");
     if (S.view === "status") renderStatus();
     renderPanel();
   });
@@ -1010,7 +1860,8 @@ Reply with only one JSON object, no other text, in exactly this shape:
     stopVoice();
     for (const x of S.images.concat(S.pending)) URL.revokeObjectURL(x.url);
     S = freshState();
-    $("msg").value = ""; $("notes").value = ""; $("telInput").value = ""; $("mailInput").value = ""; $("viaTel").checked = true;
+    clearTimeout(cat.hideT); cat.open = false;
+    $("msg").value = ""; $("askMsg").value = ""; $("notes").value = ""; $("telInput").value = ""; $("mailInput").value = ""; $("viaTel").checked = true;
     $("copyFallback").hidden = true;
     renderTray(); go("start", true); log("new session");
   });
@@ -1027,6 +1878,7 @@ Reply with only one JSON object, no other text, in exactly this shape:
   renderTray();
   go("start", true);
   renderLog();
+  if (CFG.key) { updateMode(); checkKey(); }
 })();
 </script>
 

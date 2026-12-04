@@ -47,6 +47,17 @@ export function apiPlugin(env) {
         return send(res, 200, { ok: true });
       }
 
+      if (url.pathname === "/api/results" && req.method === "GET") {
+        // All study logs as one JSON object: { participant: [events] }
+        const out = {};
+        if (fs.existsSync(logDir)) {
+          for (const f of fs.readdirSync(logDir).filter((f) => f.endsWith(".jsonl"))) {
+            out[f.slice(0, -6)] = fs.readFileSync(path.join(logDir, f), "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+          }
+        }
+        return send(res, 200, { savedOn: "this computer (app/logs)", participants: out });
+      }
+
       if (url.pathname === "/api/ai" && req.method === "POST") {
         if (!cfg.key) return send(res, 503, { error: { type: "no_key", message: "Add ANTHROPIC_API_KEY to app/.env and restart npm run dev." } });
         const ac = new AbortController();

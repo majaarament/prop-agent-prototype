@@ -458,3 +458,10 @@ select.field { height: 44px; border-radius: 12px; border: 1px solid var(--line);
 .dict-status.err { color: var(--warn); }
 .rec-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--danger); flex-shrink: 0; margin-top: 6px; }
 .composer input[readonly] { background: var(--accent-soft); }
+
+/* On a phone (or ?app): only the app, full screen, like an installed app. No test controls. */
+.phone.fullscreen { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; border: none; border-radius: 0; box-shadow: none; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.phone.fullscreen .composer { padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 641px) { .phone.fullscreen { left: 50%; right: auto; width: 440px; transform: translateX(-50%); border-left: 1px solid var(--line); border-right: 1px solid var(--line); } }
+.gate.phone { margin: 0 auto; }
+.panel .linkbox { font-family: var(--mono); font-size: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-wrap: anywhere; color: var(--ink); }

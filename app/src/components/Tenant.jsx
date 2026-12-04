@@ -1,7 +1,8 @@
 // The tenant's phone (S0–S4) plus the facilitator panel. Holds the chat logic.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { VARIANTS, GREETING, ADDRESS, uid } from "../data.js";
-import { log, setLogContext, resetLog } from "../log.js";
+import { log, setLogContext, resetLog, snapshot } from "../log.js";
+import { PARAMS, useAppMode, phoneParticipant } from "../params.js";
 import { useSettings } from "../shared.js";
 import { askAgent, ERROR_COPY } from "../ai/client.js";
 import { checkUrgency } from "../ai/urgency.js";
@@ -45,7 +46,24 @@ export default function Tenant({ shared, server }) {
   const phoneRef = useRef(null);
   const voice = useVoice();
 
-  useEffect(() => { setLogContext({ pid: kase.participant || settings.participant, who: "tenant" }); }, [kase.participant, settings.participant]);
+  const appMode = useAppMode();
+  // Settings from the participant's link (?p=, ?xai=). A phone without ?p= gets its own pseudonym.
+  useEffect(() => {
+    const patch = {};
+    if (PARAMS.xai) patch.xai = PARAMS.xai;
+    if (PARAMS.participant) patch.participant = PARAMS.participant;
+    else if (appMode && !/^T[A-Z0-9]{4}$/.test(settings.participant)) patch.participant = phoneParticipant();
+    if (Object.keys(patch).length) setSettings(patch);
+  }, [appMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pid = appMode ? settings.participant : kase.participant || settings.participant;
+  useEffect(() => { setLogContext({ pid, who: "tenant" }); }, [pid]);
+  // When a participant leaves the app, save what the case looked like.
+  useEffect(() => {
+    if (!appMode) return;
+    const f = () => { if (document.visibilityState === "hidden" && ref.current.reportedAt) log("case snapshot", "left the app", snapshot(ref.current)); };
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, [appMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = useCallback((view, silent) => {
     const u = uiRef.current;
@@ -64,7 +82,12 @@ export default function Tenant({ shared, server }) {
     speakText(text, { human: true });
   }, []);
 
-  const choose = (key) => {
+  const choose = async (key) => {
+    // On a phone, a new participant starts with a fresh case (there is no "New session" button there).
+    if (appMode && ref.current.participant !== settings.participant) {
+      resetLog();
+      await reset(settings.participant);
+    }
     setUi({ variant: key });
     uiRef.current = { ...uiRef.current, variant: key };
     log("chose version", VARIANTS[key].name);
@@ -144,6 +167,7 @@ export default function Tenant({ shared, server }) {
     }
     if (thinking) log("AI thinking", thinking.replace(/\s+/g, " ").slice(0, 200) + (thinking.length > 200 ? "…" : ""));
     update(patch, { msgs: [amsg] });
+    if (out.stage === "diagnosis") log("case snapshot", "after diagnosis", snapshot(ref.current));
     busyRef.current = false; setBusy(false); setLive(""); ctl.current = null;
     speak((out.message + (urgent ? " This could be urgent. If it's safe, turn off the water or power, then call the emergency repair line on your screen." : "")), amsg.id);
   };
@@ -155,6 +179,7 @@ export default function Tenant({ shared, server }) {
     for (const p of pending) URL.revokeObjectURL(p.url);
     setPending([]); setDraft(""); setOpened({}); setCaption(""); setSpokenId(null);
     setUiState(freshUi());
+    if (ref.current.reportedAt) log("case snapshot", "end of session", snapshot(ref.current));
     resetLog();
     await reset(settings.participant);
     log("new session", "participant " + settings.participant);
@@ -165,8 +190,37 @@ export default function Tenant({ shared, server }) {
   const ctx = {
     kase, update, ref, ui, setUi, settings, setSettings, server, go, send, choose, startReport, talkToPerson, speak,
     opened, setOpened, draft, setDraft, pending, setPending, busy, live, abort: () => ctl.current && ctl.current.abort(),
-    caption, spokenId, voice, phoneRef, newSession, images
+    caption, spokenId, voice, phoneRef, newSession, images, appMode
   };
+
+  // Auto-start a version from the link (?v=person|text|human).
+  useEffect(() => {
+    if (server.checked && PARAMS.variant && uiRef.current.view === "start") choose(PARAMS.variant);
+  }, [server.checked]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const phone = (
+    <div className={"phone" + (appMode ? " fullscreen" : "")} id="phone" ref={phoneRef}>
+      <PhoneHeader
+        title={view === "start" ? "Prop Agent" : "Maintenance"}
+        sub={view === "start" ? "Report a repair" : ADDRESS}
+        avatar={view !== "start" && v && v.face ? v.face : <Icon d={I.wrench} size={20} />}
+        onBack={view === "start" || (appMode && view === "home") ? null : () => go(BACK[view] || "home")}
+        right={view === "home"
+          ? <button type="button" className="icon-btn" aria-label="Your account" style={{ marginLeft: "auto" }} onClick={() => log("tapped", "account")}><Icon d={I.account} size={22} /></button>
+          : view !== "start" && view !== "status"
+            ? <button type="button" className="icon-btn" id="historyBtn" aria-label="Repair status" onClick={() => go("status")}><Icon d={I.history} size={20} /></button>
+            : null}
+      />
+      {view !== "start" ? <AiStrip home={view === "home"} onPerson={() => talkToPerson(VIEWS[view])} /> : null}
+      <Start />
+      <Home />
+      <Chat />
+      <Diagnosis />
+      <Availability />
+      <Status />
+    </div>
+  );
+  if (appMode) return <TCtx.Provider value={ctx}>{phone}</TCtx.Provider>;
 
   return (
     <TCtx.Provider value={ctx}>
@@ -176,26 +230,7 @@ export default function Tenant({ shared, server }) {
           <p>Test prototype of an AI maintenance assistant for a property company with no staff. The tenant's phone is on the left; Henk (the landlord) opens <a href="#/landlord" target="_blank" rel="noopener">his own screen</a>. The test controls set up the AI, the explanations and the study log.</p>
         </header>
         <div className="stage">
-          <div className="phone" id="phone" ref={phoneRef}>
-            <PhoneHeader
-              title={view === "start" ? "Prop Agent" : "Maintenance"}
-              sub={view === "start" ? "Report a repair" : ADDRESS}
-              avatar={view !== "start" && v && v.face ? v.face : <Icon d={I.wrench} size={20} />}
-              onBack={view === "start" ? null : () => go(BACK[view] || "home")}
-              right={view === "home"
-                ? <button type="button" className="icon-btn" aria-label="Your account" style={{ marginLeft: "auto" }} onClick={() => log("tapped", "account")}><Icon d={I.account} size={22} /></button>
-                : view !== "start" && view !== "status"
-                  ? <button type="button" className="icon-btn" id="historyBtn" aria-label="Repair status" onClick={() => go("status")}><Icon d={I.history} size={20} /></button>
-                  : null}
-            />
-            {view !== "start" ? <AiStrip home={view === "home"} onPerson={() => talkToPerson(VIEWS[view])} /> : null}
-            <Start />
-            <Home />
-            <Chat />
-            <Diagnosis />
-            <Availability />
-            <Status />
-          </div>
+          {phone}
           <Panel />
         </div>
       </div>

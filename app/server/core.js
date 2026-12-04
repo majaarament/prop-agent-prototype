@@ -50,14 +50,21 @@ export function makeStore(cfg, { persistentMemory } = {}) {
       shared: true,
       async get() { const s = await redis("GET", "propagent:case"); return s ? JSON.parse(s) : { v: 0, kase: null }; },
       async set(state) { await redis("SET", "propagent:case", JSON.stringify(state)); },
-      async log(pid, events) { if (events.length) await redis("RPUSH", "propagent:log:" + pid, ...events.map((e) => JSON.stringify(e))); }
+      async log(pid, events) { if (events.length) await redis("RPUSH", "propagent:log:" + pid, ...events.map((e) => JSON.stringify(e))); },
+      async results() {
+        const keys = (await redis("KEYS", "propagent:log:*")) || [];
+        const out = {};
+        for (const k of keys) out[k.slice("propagent:log:".length)] = ((await redis("LRANGE", k, "0", "-1")) || []).map((s) => JSON.parse(s));
+        return out;
+      }
     };
   }
   return {
     shared: Boolean(persistentMemory), // one long-running server (npm run dev) can share memory; serverless functions can't
     async get() { return memory; },
     async set(state) { memory = state; },
-    async log(pid, events) { for (const e of events) console.log("[study log]", JSON.stringify(e)); }
+    async log(pid, events) { for (const e of events) console.log("[study log]", JSON.stringify(e)); },
+    async results() { return null; } // nothing stored on this host
   };
 }
 

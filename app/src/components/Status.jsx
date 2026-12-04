@@ -1,11 +1,11 @@
 // S4 Status: the case timeline. It updates by itself when Henk decides on his own screen.
 import { CASE_ID, PAYS, STEPS, fmtDay, fmtTime, slotLabel, sureWords } from "../data.js";
-import { log } from "../log.js";
+import { log, snapshot } from "../log.js";
 import { Icon, I, CheckMark } from "./ui.jsx";
 import { useT } from "./Tenant.jsx";
 
 export default function Status() {
-  const { ui, setUi, kase, update, go, talkToPerson } = useT();
+  const { ui, setUi, kase, update, go, talkToPerson, ref } = useT();
   const d = kase.diag;
   const st = kase.stage;
   const slots = kase.slots || [];
@@ -96,7 +96,7 @@ export default function Status() {
             <span className="eyebrow">Case #{CASE_ID}</span>
             <h3>Is it working again?</h3>
             <div className="btn-row">
-              <button type="button" className="btn primary" onClick={() => { update({ stage: 6, notFixed: false }); log("confirmed fixed"); }}><Icon d={I.check} size={16} />Yes, it's fixed</button>
+              <button type="button" className="btn primary" onClick={() => { update({ stage: 6, notFixed: false }); log("confirmed fixed", "", undefined); setTimeout(() => log("case snapshot", "tenant confirmed it's fixed", snapshot(ref.current)), 0); }}><Icon d={I.check} size={16} />Yes, it's fixed</button>
               <button type="button" className="btn plain" onClick={() => { update({ notFixed: true }); log("not fixed yet", "case reopened"); }}><Icon d={I.x} size={16} />No, not yet</button>
             </div>
             <p className="muted">Answering “No, not yet” reopens the case and tells Henk straight away.</p>

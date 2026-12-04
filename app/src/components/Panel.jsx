@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { VARIANTS, STEPS, PAYS, uid } from "../data.js";
 import { RULES } from "../ai/rules.js";
-import { log, useLog, mmss } from "../log.js";
+import { log, useLog, mmss, browserResults } from "../log.js";
+import { api, getCode } from "../http.js";
 import { useT, VIEWS } from "./Tenant.jsx";
 
 const secs = (a, b) => (a && b ? Math.max(0, Math.round((b - a) / 1000)) + " s" : "–");
@@ -12,6 +13,25 @@ export default function Panel() {
   const events = useLog();
   const [henkMsg, setHenkMsg] = useState("");
   const [copied, setCopied] = useState(false);
+  const [linkV, setLinkV] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [resultsMsg, setResultsMsg] = useState("");
+  const code = getCode();
+  const link = window.location.origin + "/?" + [code ? "code=" + encodeURIComponent(code) : "", "p=" + settings.participant, linkV ? "v=" + linkV : "", "xai=" + settings.xai].filter(Boolean).join("&");
+  const henkLink = window.location.origin + "/" + (code ? "?code=" + encodeURIComponent(code) : "") + "#/landlord";
+  const downloadAll = async () => {
+    let data, where;
+    try {
+      const r = await api("/api/results");
+      if (r.ok) { const b = await r.json(); data = b.participants; where = b.savedOn; }
+    } catch (e) { /* fall back below */ }
+    if (!data) { data = browserResults(); where = "this browser only (connect Upstash Redis to collect all phones)"; }
+    const n = Object.keys(data).filter((k) => k !== "check").length;
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), savedOn: where, participants: data }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "prop-agent-results-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
+    setResultsMsg(n + " participant" + (n === 1 ? "" : "s") + ", from " + where + ".");
+    log("downloaded all results", n + " participants");
+  };
   const d = kase.diag;
   const dec = kase.decision;
   const liveOk = server.online && server.ai;
@@ -52,7 +72,28 @@ export default function Panel() {
           <input className="field" aria-label="Participant ID" value={settings.participant} onChange={(e) => setSettings({ participant: e.target.value.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 16) })} placeholder="P01" />
           <button type="button" className="btn plain" onClick={() => { update({ participant: settings.participant }); log("participant", settings.participant); }}>Use</button>
         </div>
-        <p>A pseudonym only, never a real name. Logs go to app/logs/{kase.participant}.jsonl.</p>
+        <p>A pseudonym only, never a real name. Everything is saved automatically: on the server and in the participant's browser.</p>
+      </div>
+
+      <div className="stack">
+        <h3>Link for the participant's phone</h3>
+        <p>Opens as a full-screen app with no test controls. On a phone, "Add to Home Screen" makes it look installed.</p>
+        <select className="field" aria-label="Version on the phone" value={linkV} onChange={(e) => setLinkV(e.target.value)}>
+          <option value="">Let them pick the version</option>
+          {Object.entries(VARIANTS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
+        </select>
+        <div className="linkbox">{link}</div>
+        <div className="row">
+          <button type="button" className="btn plain" onClick={() => navigator.clipboard.writeText(link).then(() => { setLinkCopied(true); setTimeout(() => setLinkCopied(false), 1500); })}>{linkCopied ? "Copied" : "Copy link"}</button>
+          <button type="button" className="btn plain" onClick={() => navigator.clipboard.writeText(henkLink)}>Copy Henk's link</button>
+        </div>
+      </div>
+
+      <div className="stack">
+        <h3>Results</h3>
+        <p>All participants' answers, taps, AI replies, explanations opened, ratings and Henk's decisions, as one JSON file.</p>
+        <div className="row"><button type="button" className="btn primary" onClick={downloadAll}>Download all results</button></div>
+        {resultsMsg ? <p role="status">{resultsMsg}</p> : null}
       </div>
 
       <div className="stack">

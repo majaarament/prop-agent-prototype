@@ -26,7 +26,7 @@ Every answer from the AI comes with an explanation written for the tenant:
 - **How I reached this** (S2 Diagnosis): confidence and why, step-by-step reasoning, evidence for and against with weights and sources (photo, description, tenancy rule, general knowledge), what was ruled out, what would change the answer, and what the AI can't know.
 - **Show the AI's thought process**: the model's own thinking summary, labelled as possibly incomplete or wrong.
 
-The facilitator sets the level under *Explanations (XAI)*: **Off** (control condition), **Simple** (reasons and steps) or **Full** (everything). It works with all four versions (cat, person, text only, 3D talking person). The session log records the level, which explanations the participant opened, the AI's thinking summary and the explanation rating, which now sits below the explanation.
+The facilitator sets the level under *Explanations (XAI)*: **Off** (control condition), **Simple** (reasons and steps) or **Full** (everything). It works with all three versions (person, text only, 3D talking person). The session log records the level, which explanations the participant opened, the AI's thinking summary and the explanation rating, which now sits below the explanation.
 
 ## Credits
 - 3D talking head: [TalkingHead](https://github.com/met4citizen/TalkingHead) by Mika Suominen (MIT licence)
